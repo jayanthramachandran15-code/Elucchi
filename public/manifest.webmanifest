@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Elucchi",
+  "short_name": "Elucchi",
+  "description": "A cozy fantasy habit-tracking adventure.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf3e3",
+  "theme_color": "#faf3e3",
+  "icons": [
+    {
+      "src": "/icons/elucchi-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/elucchi-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/elucchi-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

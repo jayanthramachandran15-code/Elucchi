@@ -1,11 +1,12 @@
 import React from 'react';
-import { CalendarClock, Check, Repeat, Sparkles } from 'lucide-react';
+import { CalendarClock, Check, Pencil, Repeat, Sparkles, Trash2 } from 'lucide-react';
 import { HabitTask } from '../types/elucchi';
 
 interface TaskItemCardProps {
   task: HabitTask;
   isCompleted: boolean;
   isCelebrating: boolean;
+  celebratedPoints: number | null;
   rewardInfo: {
     basePoints: number;
     multiplier: number;
@@ -14,6 +15,8 @@ interface TaskItemCardProps {
   };
   gentleAnimationsEnabled: boolean;
   onToggle: (taskId: string) => void;
+  onEdit: (task: HabitTask) => void;
+  onDelete: (task: HabitTask) => void;
 }
 
 const DIFFICULTY_LABEL: Record<HabitTask['difficulty'], string> = {
@@ -22,15 +25,25 @@ const DIFFICULTY_LABEL: Record<HabitTask['difficulty'], string> = {
   hard: 'Hard',
 };
 
+function getScheduleLabel(task: HabitTask): string {
+  if (task.schedule.type === 'one-time') return `Once · ${task.schedule.date}`;
+  if (task.schedule.daysOfWeek.length === 7) return 'Daily Quest';
+  const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return task.schedule.daysOfWeek.map((day) => labels[day]).join(', ');
+}
+
 export const TaskItemCard: React.FC<TaskItemCardProps> = ({
   task,
   isCompleted,
   isCelebrating,
+  celebratedPoints,
   rewardInfo,
   gentleAnimationsEnabled,
   onToggle,
+  onEdit,
+  onDelete,
 }) => {
-  const showCelebration = isCelebrating && gentleAnimationsEnabled;
+  const showCelebration = isCelebrating && gentleAnimationsEnabled && celebratedPoints !== null;
 
   return (
     <article
@@ -41,7 +54,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
       {showCelebration && (
         <div className="floating-reward" aria-hidden="true">
           <Sparkles size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: '-2px' }} />
-          +{rewardInfo.totalPoints} pts!
+          +{celebratedPoints} pts!
         </div>
       )}
 
@@ -80,6 +93,10 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 : `+${rewardInfo.totalPoints}`}
             </span>
           </span>
+          <span className="task-management-actions">
+            <button type="button" aria-label={`Edit ${task.title}`} title="Edit quest" onClick={() => onEdit(task)}><Pencil size={14} /></button>
+            <button type="button" aria-label={`Delete ${task.title}`} title="Delete quest" onClick={() => onDelete(task)}><Trash2 size={14} /></button>
+          </span>
         </div>
 
         {task.description && <p className="task-desc">{task.description}</p>}
@@ -90,15 +107,8 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
           </span>
 
           <span className="schedule-badge">
-            {task.schedule.type === 'recurring' ? (
-              <>
-                <Repeat size={11} /> Daily Quest
-              </>
-            ) : (
-              <>
-                <CalendarClock size={11} /> Today Only
-              </>
-            )}
+            {task.schedule.type === 'recurring' ? <Repeat size={11} /> : <CalendarClock size={11} />}
+            {getScheduleLabel(task)}
           </span>
 
           {rewardInfo.bonusPoints > 0 && (

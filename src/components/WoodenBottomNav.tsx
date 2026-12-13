@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, Calendar, Compass, ShoppingBag, Sparkles } from 'lucide-react';
+import { BarChart3, Calendar, Compass, ShoppingBag, Trees } from 'lucide-react';
 import { NavTab } from '../types/elucchi';
 
 interface WoodenBottomNavProps {
@@ -10,7 +10,7 @@ interface WoodenBottomNavProps {
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
   { id: 'home', label: 'Home', icon: <Compass size={19} strokeWidth={2.1} /> },
   { id: 'calendar', label: 'Calendar', icon: <Calendar size={19} strokeWidth={2.1} /> },
-  { id: 'avatar', label: 'Avatar', icon: <Sparkles size={19} strokeWidth={2.1} /> },
+  { id: 'world', label: 'World', icon: <Trees size={19} strokeWidth={2.1} /> },
   { id: 'shop', label: 'Shop', icon: <ShoppingBag size={19} strokeWidth={2.1} /> },
   { id: 'stats', label: 'Stats', icon: <BarChart3 size={19} strokeWidth={2.1} /> },
 ];

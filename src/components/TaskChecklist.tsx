@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
-import { BookOpen, Sparkles } from 'lucide-react';
-import { getCompletionKey, getEffectiveRewardPreview } from '../engine/habitEngine';
+import { Flame, Plus, ScrollText, Sparkles } from 'lucide-react';
+import {
+  getCompletionKey,
+  getEffectiveRewardPreview,
+  getStreakTier,
+} from '../engine/habitEngine';
 import { AvatarProgress, EconomyConfig, HabitTask } from '../types/elucchi';
 import { TaskItemCard } from './TaskItemCard';
 
@@ -11,9 +15,13 @@ interface TaskChecklistProps {
   dateStr: string;
   progress: AvatarProgress;
   config: EconomyConfig;
-  celebratingTaskId: string | null;
+  completionFeedback: { taskId: string; pointsDelta: number } | null;
   gentleAnimationsEnabled: boolean;
   onToggleTask: (taskId: string) => void;
+  onOpenStreakDetails: () => void;
+  onCreateTask: () => void;
+  onEditTask: (task: HabitTask) => void;
+  onDeleteTask: (task: HabitTask) => void;
 }
 
 export const TaskChecklist: React.FC<TaskChecklistProps> = ({
@@ -21,9 +29,13 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
   dateStr,
   progress,
   config,
-  celebratingTaskId,
+  completionFeedback,
   gentleAnimationsEnabled,
   onToggleTask,
+  onOpenStreakDetails,
+  onCreateTask,
+  onEditTask,
+  onDeleteTask,
 }) => {
   const [filter, setFilter] = useState<TaskFilter>('all');
 
@@ -34,11 +46,15 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
     return { task, isCompleted, rewardInfo };
   });
 
+  const totalCount = tasksWithStatus.length;
   const completedCount = tasksWithStatus.filter((item) => item.isCompleted).length;
-  const pendingCount = tasksWithStatus.length - completedCount;
+  const pendingCount = totalCount - completedCount;
+  const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const earnedToday = tasksWithStatus
     .filter((item) => item.isCompleted)
     .reduce((sum, item) => sum + item.rewardInfo.totalPoints, 0);
+
+  const activeTier = getStreakTier(progress.currentStreak, config);
 
   const visibleTasks = tasksWithStatus.filter((item) => {
     if (filter === 'pending') return !item.isCompleted;
@@ -47,17 +63,55 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
   });
 
   return (
-    <section className="parchment-card checklist-card journal-main-card" aria-label="Today's task checklist">
-      <div className="checklist-header">
-        <div className="checklist-title-wrap">
-          <div className="card-kicker" style={{ marginBottom: 4 }}>
-            <BookOpen size={14} color="var(--wood-main)" />
-            Adventure Journal
+    <section
+      className="parchment-card checklist-card quest-panel-fixed"
+      aria-label="Daily quest panel"
+    >
+      {/* Stationary Quest Panel Header: Title + Streak Pill + Progress Bar + Filters */}
+      <div className="quest-panel-pinned">
+        <div className="quest-panel-top-row">
+          <div className="quest-heading-group">
+            <div className="card-kicker">
+              <ScrollText size={13} color="var(--wood-main)" />
+              Daily Quests
+            </div>
+            <div className="quest-progress-summary">
+              <h2>Today&apos;s Quests</h2>
+              <span className="quest-progress-fraction">
+                {completedCount}/{totalCount} · {percentage}%
+              </span>
+            </div>
           </div>
-          <h2>Today&apos;s Quests</h2>
-          <p className="checklist-subtitle">
-            Complete habits to earn golden points · Unchecking safely reverses rewards
-          </p>
+
+          <button type="button" className="task-add-button" onClick={onCreateTask}>
+            <Plus size={15} /> <span>Add Quest</span>
+          </button>
+
+          <button
+            type="button"
+            className="streak-compact-pill"
+            onClick={onOpenStreakDetails}
+            aria-label={`Current streak: ${progress.currentStreak} days (${activeTier.multiplier.toFixed(1)}x bonus). Open streak guide`}
+          >
+            <Flame size={16} color="#c57429" />
+            <span className="streak-compact-count">{progress.currentStreak}</span>
+            <span className="streak-compact-bonus">
+              {progress.currentStreak > 0 ? `${activeTier.multiplier.toFixed(1)}x` : 'Streak'}
+            </span>
+          </button>
+        </div>
+
+        <div
+          className="progress-track progress-track-compact"
+          role="progressbar"
+          aria-valuenow={percentage}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Today's habit completion progress"
+        >
+          <div className="progress-fill" style={{ width: `${percentage}%` }}>
+            {percentage > 8 && <span className="progress-fill-glint" aria-hidden="true" />}
+          </div>
         </div>
 
         <div className="filter-tabs" role="tablist" aria-label="Filter today's tasks">
@@ -68,7 +122,7 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
             className={`filter-tab-btn ${filter === 'all' ? 'active' : ''}`}
             onClick={() => setFilter('all')}
           >
-            All ({tasksWithStatus.length})
+            All ({totalCount})
           </button>
           <button
             type="button"
@@ -91,36 +145,43 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
         </div>
       </div>
 
-      <div className="task-list">
+      {/* Independently Scrollable Quest List */}
+      <div className="task-list task-list-scroll">
         {visibleTasks.length === 0 ? (
           <div className="empty-journal-box">
-            {filter === 'pending' && tasksWithStatus.length > 0
+            {filter === 'pending' && totalCount > 0
               ? 'All scheduled quests for today are complete!'
               : filter === 'completed'
                 ? 'No quests completed yet today — pick any quest to begin.'
                 : 'No quests scheduled for today.'}
           </div>
         ) : (
-          visibleTasks.map(({ task, isCompleted, rewardInfo }) => (
-            <TaskItemCard
-              key={task.id}
-              task={task}
-              isCompleted={isCompleted}
-              isCelebrating={celebratingTaskId === task.id}
-              rewardInfo={rewardInfo}
-              gentleAnimationsEnabled={gentleAnimationsEnabled}
-              onToggle={onToggleTask}
-            />
-          ))
+          visibleTasks.map(({ task, isCompleted, rewardInfo }) => {
+            const isCelebrating = completionFeedback?.taskId === task.id;
+            return (
+              <TaskItemCard
+                key={task.id}
+                task={task}
+                isCompleted={isCompleted}
+                isCelebrating={isCelebrating}
+                celebratedPoints={isCelebrating ? completionFeedback.pointsDelta : null}
+                rewardInfo={rewardInfo}
+                gentleAnimationsEnabled={gentleAnimationsEnabled}
+                onToggle={onToggleTask}
+                onEdit={onEditTask}
+                onDelete={onDeleteTask}
+              />
+            );
+          })
         )}
       </div>
 
-      <div className="checklist-footer-note">
+      <div className="checklist-footer-note quest-footer-compact">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={14} color="var(--gold-accent)" />
-          <strong>{earnedToday} pts</strong> earned from today&apos;s quests
+          <Sparkles size={13} color="var(--gold-accent)" />
+          <strong>{earnedToday} pts</strong> earned today
         </span>
-        <span>Custom quest creation arrives in Phase 2</span>
+        <span>Best streak: {progress.bestStreak}d</span>
       </div>
     </section>
   );

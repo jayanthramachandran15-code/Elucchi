@@ -1,10 +1,18 @@
+import builderImg from '../assests/avatars/builder.png';
+import dreamerImg from '../assests/avatars/transparent/dreamer.png';
+import explorerImg from '../assests/avatars/explorer.png';
+import guardianImg from '../assests/avatars/guardian.png';
+import harmonizerImg from '../assests/avatars/harmonizer.png';
+import sparkImg from '../assests/avatars/spark.png';
+import steadfastImg from '../assests/avatars/transparent/steadfast.png';
+import challengerImg from '../assests/avatars/the challenger.png';
+import independentImg from '../assests/avatars/the independant.png';
+import thinkerImg from '../assests/avatars/transparent/thinker.png';
 import { AvatarIdentity } from '../types/elucchi';
 
 /**
- * Ten canonical character identities from PRD Section 7.1.
- * `illustrationPath` and `environmentIllustrationPath` are intentionally null
- * in Phase 1 so temporary placeholders render cleanly and can be replaced
- * later without redesigning components.
+ * Centralized configuration for all 10 canonical Elucchi companions,
+ * mapped to their original 1024x1536 (2:3 portrait) illustrations.
  */
 export const AVATAR_IDENTITIES: AvatarIdentity[] = [
   {
@@ -14,10 +22,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Ranger',
     displayName: 'Bramble',
     shortTitle: 'Fox · Ranger',
-    tagline: 'Curious trailblazer mapping cozy woodland paths.',
+    tagline:
+      'Curious and light-footed, always ready to turn a small daily habit into a new woodland trail.',
     environmentName: 'Sunlit Forest Clearing',
     environmentTheme: 'woodland-cottage',
-    illustrationPath: null,
+    illustrationPath: explorerImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'compass-leaf',
     accentColor: '#DF957B',
@@ -29,10 +38,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Mage',
     displayName: 'Pippin',
     shortTitle: 'Owl · Mage',
-    tagline: 'Patient scholar tending glowing lanterns and ancient tomes.',
+    tagline:
+      'Calm and observant, finding quiet magic in focused study, reading, and thoughtful routines.',
     environmentName: 'Mossy Owlery Library',
     environmentTheme: 'starlit-library',
-    illustrationPath: null,
+    illustrationPath: thinkerImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'star-quill',
     accentColor: '#8AA882',
@@ -44,10 +54,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Druid',
     displayName: 'Clover',
     shortTitle: 'Deer · Druid',
-    tagline: 'Gentle keeper of wildflowers and morning dew.',
+    tagline:
+      'Gentle and nurturing, tending to balance, wellness, and steady care for mind and body.',
     environmentName: 'Peaceful Blossom Grove',
     environmentTheme: 'meadow-grove',
-    illustrationPath: null,
+    illustrationPath: guardianImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'sprout-antler',
     accentColor: '#7C9A74',
@@ -59,10 +70,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Artificer',
     displayName: 'Timber',
     shortTitle: 'Beaver · Artificer',
-    tagline: 'Crafty maker turning small routines into sturdy shelters.',
+    tagline:
+      'Practical and resourceful, crafting big projects one brick and one checklist item at a time.',
     environmentName: 'Riverside Timber Workshop',
     environmentTheme: 'riverside-workshop',
-    illustrationPath: null,
+    illustrationPath: builderImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'acorn-gear',
     accentColor: '#D9A84E',
@@ -74,10 +86,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Bard',
     displayName: 'Pip',
     shortTitle: 'Squirrel · Bard',
-    tagline: 'Lively storyteller bringing warmth to every tiny quest.',
+    tagline:
+      'Cheerful and creative, bringing playful warmth and melody to everyday chores.',
     environmentName: 'Acorn Lantern Hollow',
     environmentTheme: 'lantern-hollow',
-    illustrationPath: null,
+    illustrationPath: sparkImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'lute-acorn',
     accentColor: '#E5A38C',
@@ -89,10 +102,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Sorcerer',
     displayName: 'Mallow',
     shortTitle: 'Rabbit · Sorcerer',
-    tagline: 'Soft-spoken stargazer weaving calm daily magic.',
+    tagline:
+      'Imaginative and hopeful, weaving big dreams into gentle, achievable daily rituals.',
     environmentName: 'Moonpetal Tea Cottage',
     environmentTheme: 'woodland-cottage',
-    illustrationPath: null,
+    illustrationPath: dreamerImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'moon-clover',
     accentColor: '#E7BE67',
@@ -104,10 +118,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Paladin',
     displayName: 'Barnaby',
     shortTitle: 'Bear · Paladin',
-    tagline: 'Warm-hearted protector of steady, unhurried habits.',
+    tagline:
+      'Warm-hearted and dependable, standing strong for consistency even on quiet, tiring days.',
     environmentName: 'Hearthstone Pine Cabin',
     environmentTheme: 'woodland-cottage',
-    illustrationPath: null,
+    illustrationPath: steadfastImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'shield-honey',
     accentColor: '#8B5E3C',
@@ -119,10 +134,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Monk',
     displayName: 'Mochi',
     shortTitle: 'Cat · Monk',
-    tagline: 'Mindful companion resting by sunlit windowsills.',
+    tagline:
+      'Peaceful and mindful, cherishing unhurried rhythms, tea breaks, and calm reflection.',
     environmentName: 'Tranquil Garden Veranda',
     environmentTheme: 'meadow-grove',
-    illustrationPath: null,
+    illustrationPath: harmonizerImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'tea-leaf',
     accentColor: '#8AA882',
@@ -134,10 +150,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Warrior',
     displayName: 'Rowan',
     shortTitle: 'Wolf · Warrior',
-    tagline: 'Determined ally meeting big goals with calm courage.',
+    tagline:
+      'Focused and courageous, stepping up to tough goals with steady determination.',
     environmentName: 'Highland Campfire Glade',
     environmentTheme: 'lantern-hollow',
-    illustrationPath: null,
+    illustrationPath: challengerImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'banner-pine',
     accentColor: '#6F4A2E',
@@ -149,10 +166,11 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
     rpgClass: 'Rogue',
     displayName: 'Vesper',
     shortTitle: 'Black Cat · Rogue',
-    tagline: 'Clever wanderer finding quiet treasures at dusk.',
+    tagline:
+      'Clever and self-guided, thriving on personal freedom and quiet late-evening focus.',
     environmentName: 'Ivy Rooftop Nook',
     environmentTheme: 'starlit-library',
-    illustrationPath: null,
+    illustrationPath: independentImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'key-star',
     accentColor: '#5C4B51',

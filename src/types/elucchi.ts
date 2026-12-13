@@ -1,4 +1,4 @@
-export type NavTab = 'home' | 'calendar' | 'avatar' | 'shop' | 'stats';
+export type NavTab = 'home' | 'calendar' | 'world' | 'shop' | 'stats';
 
 export type TaskDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -23,7 +23,16 @@ export interface HabitTask {
   customPoints?: number;
   schedule: TaskSchedule;
   createdAt: string;
+  /** First calendar date this definition is active; absent on legacy tasks. */
+  startsOn?: string;
   archived?: boolean;
+}
+
+/** Immutable task definition used to reconstruct scheduled occurrences over time. */
+export interface TaskScheduleVersion {
+  task: Omit<HabitTask, 'startsOn'>;
+  startsOn: string;
+  endsOn: string | null;
 }
 
 export interface TaskCompletionRecord {
@@ -97,6 +106,39 @@ export interface AvatarIdentity {
   accentColor: string;
 }
 
+export type FurnitureCategory =
+  | 'beds'
+  | 'tables'
+  | 'chairs'
+  | 'bookshelves'
+  | 'rugs'
+  | 'plants'
+  | 'lighting'
+  | 'wall-decor'
+  | 'magical';
+
+export type PlacementSurface = 'floor' | 'rug' | 'wall-left' | 'wall-right';
+
+export interface FurnitureItem {
+  id: string;
+  name: string;
+  category: FurnitureCategory;
+  surface: PlacementSurface;
+  price: number;
+  description: string;
+  isStarter?: boolean;
+}
+
+export interface PlacedFurnitureItem {
+  instanceId: string;
+  itemId: string;
+  surface: PlacementSurface;
+  /** Floor/rug: 0..3; Wall: 0..2 slot index */
+  col: number;
+  /** Floor/rug: 0..3; Wall: 0 */
+  row: number;
+}
+
 export interface AvatarProgress {
   avatarId: string;
   levelPlaceholder: number;
@@ -111,6 +153,10 @@ export interface AvatarProgress {
   completionRecords: Record<string, TaskCompletionRecord>;
   transactions: PointTransaction[];
   purchasedItemIds: string[];
+  /** Saved isometric room arrangement; undefined falls back to default starter room */
+  roomPlacements?: PlacedFurnitureItem[];
+  /** Optional, version-1-compatible record of earned progress milestones. */
+  unlockedAchievementIds?: string[];
 }
 
 export interface UserProfile {
@@ -125,7 +171,11 @@ export interface ElucchiAppState {
   version: number;
   profile: UserProfile;
   selectedAvatarId: string;
+  /** True once the user has confirmed their initial companion choice. */
+  avatarSelectionComplete: boolean;
   tasks: HabitTask[];
+  /** Optional for older saved states; populated during storage normalization. */
+  taskScheduleHistory?: TaskScheduleVersion[];
   avatarProgressMap: Record<string, AvatarProgress>;
   config: EconomyConfig;
   lastEvaluatedDate: string;

@@ -34,7 +34,7 @@ export const StreakModal: React.FC<StreakModalProps> = ({
         <div className="modal-header">
           <h3 id="streak-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Flame size={22} color="#c57429" />
-            Streak & Bonus Guide
+            Streak &amp; Bonus Guide
           </h3>
           <button
             type="button"
@@ -53,32 +53,47 @@ export const StreakModal: React.FC<StreakModalProps> = ({
           </div>
           <div className="preview-stat-box">
             <div className="preview-stat-label">Best Streak</div>
-            <div className="preview-stat-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div
+              className="preview-stat-value"
+              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            >
               <Award size={18} color="var(--gold-accent)" />
               {bestStreak} days
             </div>
           </div>
         </div>
 
-        <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: '0 0 10px' }}>
-          Complete at least <strong>{config.dailyActiveTaskThreshold} scheduled quest</strong> per
-          day to keep your lantern lit. Higher streaks gently boost task points:
-        </p>
+        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+          <p style={{ margin: 0 }}>
+            <strong>What a streak means:</strong> Your count of consecutive active days tending
+            your habits.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>How it increases:</strong> Complete at least{' '}
+            <strong>{config.dailyActiveTaskThreshold} scheduled quest</strong> per day to keep your
+            streak growing.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>How streak bonuses work:</strong> Longer streaks apply a gentle multiplier to
+            eligible task points:
+          </p>
+        </div>
 
         <div className="tier-table">
           {config.streakTiers.map((tier) => {
             const isCurrent = currentStreak > 0 && activeTier.minDays === tier.minDays;
             const rangeLabel =
-              tier.maxDays === null ? `${tier.minDays}+ days` : `${tier.minDays}–${tier.maxDays} days`;
+              tier.maxDays === null
+                ? `${tier.minDays}+ days`
+                : `${tier.minDays}–${tier.maxDays} days`;
 
             return (
-              <div
-                key={tier.minDays}
-                className={`tier-row ${isCurrent ? 'current' : ''}`}
-              >
+              <div key={tier.minDays} className={`tier-row ${isCurrent ? 'current' : ''}`}>
                 <div>
                   <div>{tier.label}</div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-soft)' }}>{rangeLabel}</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-soft)' }}>
+                    {rangeLabel}
+                  </div>
                 </div>
                 <span className="streak-bonus-pill" style={{ marginTop: 0 }}>
                   {tier.multiplier.toFixed(1)}x points
@@ -104,8 +119,9 @@ export const StreakModal: React.FC<StreakModalProps> = ({
         >
           <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
-            <strong>Cozy guarantee:</strong> Missing a day resets only your current streak counter.
-            All points you have already earned remain yours forever.
+            <strong>Missed days &amp; protected points:</strong> If you miss a day, only your
+            current streak counter resets to 0. Your best streak record and all previously earned
+            points stay safely yours.
           </span>
         </div>
       </div>

@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Coins, Settings, Sparkles } from 'lucide-react';
-import { DailyProgressCard } from './components/DailyProgressCard';
-import { PhasePlaceholderView } from './components/PhasePlaceholderView';
-import { ProfileHeader } from './components/ProfileHeader';
+import {
+  shouldTriggerStreakBrokenReaction,
+  useCompanionController,
+} from './companion/CompanionAnimationController';
+import { CompanionStage } from './components/CompanionStage';
+import { CalendarScreen } from './components/CalendarScreen';
+import { StatsScreen } from './components/StatsScreen';
+import { TaskDeleteConfirm, TaskEditorModal } from './components/TaskEditorModal';
+import { MyRoomScreen } from './components/MyRoomScreen';
 import { SettingsModal } from './components/SettingsModal';
-import { StreakCard } from './components/StreakCard';
 import { StreakModal } from './components/StreakModal';
 import { TaskChecklist } from './components/TaskChecklist';
+import { AvatarSelectionScreen } from './components/AvatarSelectionScreen';
 import { WoodenBottomNav } from './components/WoodenBottomNav';
 import { WoodlandBackdrop } from './components/WoodlandBackdrop';
 import { getAvatarById } from './data/avatars';
@@ -19,27 +25,75 @@ import {
   toggleTaskCompletion,
 } from './engine/habitEngine';
 import {
+  purchaseFurnitureItem,
+  saveRoomPlacements,
+} from './engine/roomEngine';
+import { getFurnitureById } from './data/roomCatalog';
+import { unlockStateAchievements } from './engine/statsEngine';
+import { confirmAvatarSelection } from './engine/avatarSelection';
+import { createCustomTask, deleteHabitTask, TaskDraft, updateHabitTask } from './engine/taskManagement';
+import {
   configureAndroidStatusBar,
   exitAndroidApp,
   registerAndroidLifecycleHandlers,
 } from './platform/android';
 import { loadAppState, resetToSampleState, saveAppState } from './state/storage';
-import { ElucchiAppState, NavTab, UserProfile } from './types/elucchi';
+import { ElucchiAppState, HabitTask, NavTab, PlacedFurnitureItem, UserProfile } from './types/elucchi';
 
 export function App() {
   const [appState, setAppState] = useState<ElucchiAppState>(() => loadAppState());
+  const appStateRef = useRef(appState);
+  const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [isStreakModalOpen, setIsStreakModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [celebratingTaskId, setCelebratingTaskId] = useState<string | null>(null);
+  const [isTaskEditorOpen, setIsTaskEditorOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<HabitTask | null>(null);
+  const [editingTaskEffectiveDate, setEditingTaskEffectiveDate] = useState(formatLocalDate());
+  const [taskPendingDelete, setTaskPendingDelete] = useState<HabitTask | null>(null);
+  const [completionFeedback, setCompletionFeedback] = useState<{
+    taskId: string;
+    pointsDelta: number;
+  } | null>(null);
   const celebrationTimerRef = useRef<number | null>(null);
+  const recentCompletionsRef = useRef(0);
+  const lastHiddenAtRef = useRef<number | null>(null);
   const uiStateRef = useRef({ activeTab, isStreakModalOpen, isSettingsOpen });
+  const companion = useCompanionController();
+
+  const updateAndPersistAppState = (update: (current: ElucchiAppState) => ElucchiAppState) => {
+    const current = appStateRef.current;
+    const updated = update(current);
+    if (updated === current) return;
+    const next = unlockStateAchievements(updated);
+    appStateRef.current = next;
+    saveAppState(next);
+    setAppState(next);
+  };
 
   useEffect(() => {
     uiStateRef.current = { activeTab, isStreakModalOpen, isSettingsOpen };
   }, [activeTab, isStreakModalOpen, isSettingsOpen]);
 
   useEffect(() => {
+    const updateNetworkStatus = () => setIsOffline(!navigator.onLine);
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    return () => {
+      window.removeEventListener('online', updateNetworkStatus);
+      window.removeEventListener('offline', updateNetworkStatus);
+    };
+  }, []);
+
+  useEffect(() => {
+    const stateWithAchievements = unlockStateAchievements(appState);
+    if (stateWithAchievements !== appState) {
+      appStateRef.current = stateWithAchievements;
+      saveAppState(stateWithAchievements);
+      setAppState(stateWithAchievements);
+      return;
+    }
+    appStateRef.current = appState;
     saveAppState(appState);
   }, [appState]);
 
@@ -49,23 +103,47 @@ export function App() {
 
     const refreshForCurrentDate = () => {
       const currentStr = formatLocalDate(new Date());
-      setAppState((prev) =>
-        prev.lastEvaluatedDate === currentStr
-          ? prev
-          : reconcileStateForDate(prev, currentStr),
-      );
+      updateAndPersistAppState((prev) => {
+        if (prev.lastEvaluatedDate === currentStr) {
+          return prev;
+        }
+        const avatarId = prev.selectedAvatarId;
+        const streakBefore = prev.avatarProgressMap[avatarId]?.currentStreak ?? 0;
+        const reconciled = reconcileStateForDate(prev, currentStr);
+        const streakAfter = reconciled.avatarProgressMap[avatarId]?.currentStreak ?? 0;
+        if (shouldTriggerStreakBrokenReaction(avatarId, currentStr, streakBefore, streakAfter)) {
+          companion.triggerEmotion('disappointed');
+        }
+        return reconciled;
+      });
     };
 
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'hidden') {
+        lastHiddenAtRef.current = Date.now();
+        saveAppState(appStateRef.current);
+      } else if (document.visibilityState === 'visible') {
         refreshForCurrentDate();
+        if (lastHiddenAtRef.current !== null) {
+          companion.notifyAppResumed(Date.now() - lastHiddenAtRef.current);
+          lastHiddenAtRef.current = null;
+        }
       }
     };
 
+    const handlePageHide = () => saveAppState(appStateRef.current);
+
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
 
     const cleanupNative = registerAndroidLifecycleHandlers({
-      onResume: refreshForCurrentDate,
+      onResume: () => {
+        refreshForCurrentDate();
+        const awayMs =
+          lastHiddenAtRef.current !== null ? Date.now() - lastHiddenAtRef.current : 60_000;
+        lastHiddenAtRef.current = null;
+        companion.notifyAppResumed(awayMs);
+      },
       onBackPress: () => {
         const current = uiStateRef.current;
         if (current.isStreakModalOpen) {
@@ -86,6 +164,7 @@ export function App() {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
       cleanupNative();
     };
   }, []);
@@ -99,13 +178,6 @@ export function App() {
   }, []);
 
   const todayStr = formatLocalDate(new Date());
-  const todayFormatted = useMemo(() => {
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: 'long',
-      month: 'short',
-      day: 'numeric',
-    }).format(new Date());
-  }, []);
 
   const activeAvatar = getAvatarById(appState.selectedAvatarId);
   const activeProgress =
@@ -117,34 +189,57 @@ export function App() {
     [appState.tasks, todayStr],
   );
 
-  const completedTodayCount = useMemo(() => {
-    return todaysTasks.filter((task) => {
-      const key = getCompletionKey(activeAvatar.id, todayStr, task.id);
-      return Boolean(activeProgress.completionRecords[key]);
-    }).length;
-  }, [todaysTasks, activeAvatar.id, todayStr, activeProgress.completionRecords]);
-
-  const handleToggleTask = (taskId: string) => {
-    const result = toggleTaskCompletion(appState, taskId, todayStr);
+  const handleToggleTask = (taskId: string, dateStr = todayStr, scheduledDefinition?: HabitTask) => {
+    const streakBefore = activeProgress.currentStreak;
+    const result = toggleTaskCompletion(appStateRef.current, taskId, dateStr, new Date(), scheduledDefinition);
     if (!result) return;
 
-    setAppState(result.nextState);
+    updateAndPersistAppState(() => result.nextState);
+
+    const nextProgress =
+      result.nextState.avatarProgressMap[activeAvatar.id] ?? activeProgress;
+    const streakAfter = nextProgress.currentStreak;
+
+    if (dateStr !== todayStr) return;
 
     if (result.action === 'completed') {
-      setCelebratingTaskId(taskId);
+      recentCompletionsRef.current += 1;
+      const completedAfter = todaysTasks.filter((task) => {
+        const key = getCompletionKey(activeAvatar.id, todayStr, task.id);
+        return Boolean(nextProgress.completionRecords[key]);
+      }).length;
+
+      companion.recordCompletionReaction({
+        action: 'completed',
+        recentCompletionsInSession: recentCompletionsRef.current,
+        streakBefore,
+        streakAfter,
+        allTodayComplete: todaysTasks.length > 0 && completedAfter === todaysTasks.length,
+      });
+
+      setCompletionFeedback({ taskId, pointsDelta: result.pointsDelta });
       if (celebrationTimerRef.current) {
         window.clearTimeout(celebrationTimerRef.current);
       }
       celebrationTimerRef.current = window.setTimeout(() => {
-        setCelebratingTaskId(null);
+        setCompletionFeedback(null);
       }, 1050);
-    } else if (celebratingTaskId === taskId) {
-      setCelebratingTaskId(null);
+    } else {
+      companion.recordCompletionReaction({
+        action: 'reversed',
+        recentCompletionsInSession: recentCompletionsRef.current,
+        streakBefore,
+        streakAfter,
+        allTodayComplete: false,
+      });
+      if (completionFeedback?.taskId === taskId) {
+        setCompletionFeedback(null);
+      }
     }
   };
 
   const handleSaveProfile = (updates: Partial<UserProfile>) => {
-    setAppState((prev) => ({
+    updateAndPersistAppState((prev) => ({
       ...prev,
       profile: {
         ...prev.profile,
@@ -153,16 +248,80 @@ export function App() {
     }));
   };
 
+  const handleConfirmAvatar = (avatarId: string) => {
+    updateAndPersistAppState((prev) => confirmAvatarSelection(prev, avatarId));
+  };
+
+  const handleSaveTask = (draft: TaskDraft) => {
+    updateAndPersistAppState((prev) => editingTask
+      ? updateHabitTask(prev, editingTask.id, draft, editingTaskEffectiveDate)
+      : createCustomTask(prev, draft, new Date(), undefined, editingTaskEffectiveDate));
+    setIsTaskEditorOpen(false);
+    setEditingTask(null);
+  };
+
+  const openNewTaskEditor = (effectiveDate = todayStr) => {
+    setEditingTask(null);
+    setEditingTaskEffectiveDate(effectiveDate);
+    setIsTaskEditorOpen(true);
+  };
+
+  const openEditTaskEditor = (task: HabitTask, effectiveDate = todayStr) => {
+    setEditingTask(task);
+    setEditingTaskEffectiveDate(effectiveDate);
+    setIsTaskEditorOpen(true);
+  };
+
+  const closeTaskEditor = () => {
+    setIsTaskEditorOpen(false);
+    setEditingTask(null);
+  };
+
   const handleResetDemo = () => {
     const fresh = resetToSampleState();
-    setAppState(fresh);
-    setCelebratingTaskId(null);
+    updateAndPersistAppState(() => fresh);
+    setCompletionFeedback(null);
+  };
+
+  const handlePurchaseFurniture = (itemId: string) => {
+    const res = purchaseFurnitureItem(appStateRef.current, itemId);
+    if (!res.ok || !res.nextState) {
+      if (res.reason === 'insufficient_points') {
+        const item = getFurnitureById(itemId);
+        return {
+          ok: false,
+          message: `You need ${res.pointsNeeded} more points for ${item?.name ?? 'this item'}!`,
+        };
+      }
+      return { ok: false, message: 'This item is already in your cottage collection.' };
+    }
+    updateAndPersistAppState(() => res.nextState!);
+    companion.triggerEmotion('happy');
+    const bought = getFurnitureById(itemId);
+    return {
+      ok: true,
+      message: `Brought "${bought?.name ?? 'new decor'}" home! Tap Arrange to place it.`,
+    };
+  };
+
+  const handleSaveRoomLayout = (placements: PlacedFurnitureItem[]) => {
+    updateAndPersistAppState((prev) => saveRoomPlacements(prev, placements));
+    companion.triggerEmotion('task_streak');
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${!appState.avatarSelectionComplete ? 'avatar-selection-shell' : ''} ${appState.avatarSelectionComplete && activeTab === 'home' ? 'home-viewport-shell' : ''} ${appState.avatarSelectionComplete && activeTab === 'world' ? 'world-viewport-shell' : ''}`}>
       <WoodlandBackdrop />
 
+      {!appState.avatarSelectionComplete ? (
+        <main className="app-container avatar-select-container screen-enter">
+          <AvatarSelectionScreen
+            activeAvatarId={appState.selectedAvatarId}
+            avatarProgressMap={appState.avatarProgressMap}
+            onConfirmAvatar={handleConfirmAvatar}
+          />
+        </main>
+      ) : <>
       <header className="mobile-top-bar">
         <div className="mobile-top-bar-inner">
           <div className="brand-mark">
@@ -202,51 +361,71 @@ export function App() {
         </div>
       </header>
 
-      <main className="app-container">
+      {isOffline && (
+        <div className="offline-status-banner" role="status" aria-live="polite">
+          You&apos;re offline. Saved quests and progress are available on this device.
+        </div>
+      )}
+
+      <main className={`app-container ${activeTab === 'home' ? 'home-viewport-container' : ''} ${activeTab === 'world' ? 'world-app-container' : ''}`}>
         {activeTab === 'home' ? (
-          <div className="home-grid">
-            <div className="home-sidebar-stack">
-              <ProfileHeader
-                profile={appState.profile}
-                avatar={activeAvatar}
-                progress={activeProgress}
-                todayFormatted={todayFormatted}
-              />
-
-              <div className="metrics-pair">
-                <DailyProgressCard
-                  completedCount={completedTodayCount}
-                  totalCount={todaysTasks.length}
-                />
-
-                <StreakCard
-                  currentStreak={activeProgress.currentStreak}
-                  bestStreak={activeProgress.bestStreak}
-                  config={appState.config}
-                  onOpenDetails={() => setIsStreakModalOpen(true)}
-                />
-              </div>
-            </div>
+          <div className="home-viewport-layout screen-enter" key="tab-home">
+            <CompanionStage
+              profile={appState.profile}
+              avatar={activeAvatar}
+              progress={activeProgress}
+              emotion={companion.emotion}
+              dialogueSeed={companion.dialogueSeed}
+              isSpeaking={companion.isSpeaking}
+              onTapCompanion={companion.handleCompanionTap}
+            />
 
             <TaskChecklist
               tasks={todaysTasks}
               dateStr={todayStr}
               progress={activeProgress}
               config={appState.config}
-              celebratingTaskId={celebratingTaskId}
+              completionFeedback={completionFeedback}
               gentleAnimationsEnabled={appState.profile.gentleAnimationsEnabled}
               onToggleTask={handleToggleTask}
+              onOpenStreakDetails={() => setIsStreakModalOpen(true)}
+              onCreateTask={openNewTaskEditor}
+              onEditTask={openEditTaskEditor}
+              onDeleteTask={setTaskPendingDelete}
+            />
+          </div>
+        ) : activeTab === 'world' || activeTab === 'shop' ? (
+          <div className={`screen-enter ${activeTab === 'world' ? 'world-screen-enter' : ''}`} key={`tab-${activeTab}`}>
+            <MyRoomScreen
+              initialMode={activeTab === 'shop' ? 'shop' : 'view'}
+              avatar={activeAvatar}
+              progress={activeProgress}
+              emotion={companion.emotion}
+              dialogueSeed={companion.dialogueSeed}
+              isSpeaking={companion.isSpeaking}
+              gentleAnimationsEnabled={appState.profile.gentleAnimationsEnabled}
+              onTapCompanion={companion.handleCompanionTap}
+              onPurchaseItem={handlePurchaseFurniture}
+              onSaveLayout={handleSaveRoomLayout}
+            />
+          </div>
+        ) : activeTab === 'calendar' ? (
+          <div className="screen-enter" key="tab-calendar">
+            <CalendarScreen
+              tasks={appState.tasks}
+              progress={activeProgress}
+              config={appState.config}
+              taskScheduleHistory={appState.taskScheduleHistory}
+              onCreateTask={openNewTaskEditor}
+              onEditTask={openEditTaskEditor}
+              onDeleteTask={setTaskPendingDelete}
+              onToggleTask={(task, date) => handleToggleTask(task.id, date, task)}
             />
           </div>
         ) : (
-          <PhasePlaceholderView
-            tab={activeTab}
-            avatar={activeAvatar}
-            progress={activeProgress}
-            todayCompletedCount={completedTodayCount}
-            todayTotalCount={todaysTasks.length}
-            onBackHome={() => setActiveTab('home')}
-          />
+          <div className="screen-enter" key="tab-stats">
+            <StatsScreen tasks={appState.tasks} progress={activeProgress} taskScheduleHistory={appState.taskScheduleHistory} />
+          </div>
         )}
       </main>
 
@@ -269,6 +448,30 @@ export function App() {
         onResetDemoData={handleResetDemo}
         onClose={() => setIsSettingsOpen(false)}
       />
+
+      {isTaskEditorOpen && (
+        <TaskEditorModal
+          key={editingTask?.id ?? 'new-task'}
+          task={editingTask}
+          initialDate={editingTaskEffectiveDate}
+          config={appState.config}
+          onSave={handleSaveTask}
+          onClose={closeTaskEditor}
+        />
+      )}
+
+      {taskPendingDelete && (
+        <TaskDeleteConfirm
+          task={taskPendingDelete}
+          onCancel={() => setTaskPendingDelete(null)}
+          onConfirm={() => {
+            const taskId = taskPendingDelete.id;
+            updateAndPersistAppState((prev) => deleteHabitTask(prev, taskId));
+            setTaskPendingDelete(null);
+          }}
+        />
+      )}
+      </>}
     </div>
   );
 }

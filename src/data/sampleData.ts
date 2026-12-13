@@ -225,6 +225,7 @@ export function createSampleState(today: Date = new Date()): ElucchiAppState {
       gentleAnimationsEnabled: true,
     },
     selectedAvatarId: defaultAvatarId,
+    avatarSelectionComplete: true,
     tasks: sampleTasks,
     avatarProgressMap,
     config: DEFAULT_ECONOMY_CONFIG,

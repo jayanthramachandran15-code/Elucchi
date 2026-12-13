@@ -198,7 +198,7 @@ export const EnvironmentStagePlaceholder: React.FC<EnvironmentStagePlaceholderPr
       <div className="environment-center">
         <div className="companion-pedestal-wrap">
           <span className="companion-meadow-shadow" aria-hidden="true" />
-          <AvatarPlaceholder avatar={avatar} size={130} />
+          <AvatarPlaceholder avatar={avatar} width={114} />
         </div>
 
         <div className="decor-slots-preview" aria-label="Environment decoration slots">

@@ -33,8 +33,23 @@ export function getCompletionKey(avatarId: string, dateStr: string, taskId: stri
   return `${avatarId}:${dateStr}:${taskId}`;
 }
 
+/** Creates a stable, collision-free transaction id even when actions share a millisecond. */
+export function createUniqueTransactionId(
+  kind: 'reward' | 'reversal' | 'shop',
+  now: Date,
+  relatedId: string,
+  transactions: PointTransaction[],
+): string {
+  const base = `tx-${kind}-${now.getTime()}-${relatedId}`;
+  const used = new Set(transactions.map((transaction) => transaction.id));
+  if (!used.has(base)) return base;
+  let suffix = 2;
+  while (used.has(`${base}-${suffix}`)) suffix += 1;
+  return `${base}-${suffix}`;
+}
+
 export function isTaskScheduledForDate(task: HabitTask, dateStr: string): boolean {
-  if (task.archived) return false;
+  if (task.archived || (task.startsOn && dateStr < task.startsOn)) return false;
   if (task.schedule.type === 'one-time') {
     return task.schedule.date === dateStr;
   }
@@ -90,6 +105,20 @@ export function computeCurrentStreak(activeDates: string[], todayStr: string): n
     cursor = addDays(cursor, -1);
   }
   return streak;
+}
+
+/** Longest uninterrupted run in the saved active-date history. */
+export function computeBestStreak(activeDates: string[]): number {
+  const dates = [...new Set(activeDates)].sort();
+  let longest = 0;
+  let run = 0;
+  let previous: string | null = null;
+  for (const date of dates) {
+    run = previous && addDays(previous, 1) === date ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = date;
+  }
+  return longest;
 }
 
 /**
@@ -191,8 +220,10 @@ export function toggleTaskCompletion(
   taskId: string,
   dateStr: string,
   now: Date = new Date(),
+  scheduledDefinition?: HabitTask,
 ): ToggleTaskResult | null {
-  const task = state.tasks.find((t) => t.id === taskId);
+  const activeTask = state.tasks.find((t) => t.id === taskId);
+  const task = scheduledDefinition?.id === taskId ? scheduledDefinition : activeTask;
   if (!task) return null;
 
   const avatarId = state.selectedAvatarId;
@@ -218,9 +249,9 @@ export function toggleTaskCompletion(
         ? currentProgress.activeDates
         : currentProgress.activeDates.filter((d) => d !== dateStr);
 
-    const nextStreak = computeCurrentStreak(nextActiveDates, dateStr);
+    const nextStreak = computeCurrentStreak(nextActiveDates, formatLocalDate(now));
     const reversalTx: PointTransaction = {
-      id: `tx-rev-${now.getTime()}-${taskId}`,
+      id: createUniqueTransactionId('reversal', now, key, currentProgress.transactions),
       avatarId,
       type: 'task_reversal',
       amount: -existingRecord.awardedPoints,
@@ -233,12 +264,14 @@ export function toggleTaskCompletion(
       ...tempProgress,
       activeDates: nextActiveDates,
       currentStreak: nextStreak,
-      pointsBalance: Math.max(0, currentProgress.pointsBalance - existingRecord.awardedPoints),
+      // Keep the ledger exact even if some of the earned points were already spent.
+      // A negative balance represents points owed and blocks further shop purchases.
+      pointsBalance: currentProgress.pointsBalance - existingRecord.awardedPoints,
       totalPointsEarned: Math.max(
         0,
         currentProgress.totalPointsEarned - existingRecord.awardedPoints,
       ),
-      transactions: [reversalTx, ...currentProgress.transactions].slice(0, 100),
+      transactions: [reversalTx, ...currentProgress.transactions],
     };
 
     return {
@@ -264,8 +297,9 @@ export function toggleTaskCompletion(
       ? [...currentProgress.activeDates, dateStr].sort()
       : currentProgress.activeDates;
 
-  const nextStreak = computeCurrentStreak(nextActiveDates, dateStr);
-  const multiplier = getStreakMultiplier(nextStreak, state.config);
+  const occurrenceStreak = computeCurrentStreak(nextActiveDates, dateStr);
+  const currentStreak = computeCurrentStreak(nextActiveDates, formatLocalDate(now));
+  const multiplier = getStreakMultiplier(occurrenceStreak, state.config);
   const awardedPoints = Math.round(basePoints * multiplier);
 
   const newRecord: TaskCompletionRecord = {
@@ -280,7 +314,7 @@ export function toggleTaskCompletion(
   };
 
   const rewardTx: PointTransaction = {
-    id: `tx-rew-${now.getTime()}-${taskId}`,
+    id: createUniqueTransactionId('reward', now, key, currentProgress.transactions),
     avatarId,
     type: 'task_reward',
     amount: awardedPoints,
@@ -292,15 +326,15 @@ export function toggleTaskCompletion(
   const nextProgress: AvatarProgress = {
     ...currentProgress,
     activeDates: nextActiveDates,
-    currentStreak: nextStreak,
-    bestStreak: Math.max(currentProgress.bestStreak, nextStreak),
+    currentStreak,
+    bestStreak: Math.max(currentProgress.bestStreak, computeBestStreak(nextActiveDates)),
     pointsBalance: currentProgress.pointsBalance + awardedPoints,
     totalPointsEarned: currentProgress.totalPointsEarned + awardedPoints,
     completionRecords: {
       ...currentProgress.completionRecords,
       [key]: newRecord,
     },
-    transactions: [rewardTx, ...currentProgress.transactions].slice(0, 100),
+    transactions: [rewardTx, ...currentProgress.transactions],
   };
 
   return {
