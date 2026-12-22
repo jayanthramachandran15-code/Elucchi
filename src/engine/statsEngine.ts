@@ -68,6 +68,7 @@ export function unlockStateAchievements(state: ElucchiAppState, asOfDate = forma
 export interface PeriodStats {
   completedCount: number;
   scheduledCount: number;
+  missedCount: number;
   pointsEarned: number;
   completionPercent: number;
   hasScheduledTasks: boolean;
@@ -76,6 +77,7 @@ export interface PeriodStats {
 export interface OverviewStats {
   totalCompletedTasks: number;
   overallCompletionPercent: number;
+  averageDailyCompletions: number;
   currentStreak: number;
   bestStreak: number;
   totalPointsEarned: number;
@@ -127,7 +129,7 @@ export function getDayStats(
   history?: TaskScheduleVersion[], asOfDate = formatLocalDate(),
 ): PeriodStats {
   if (dateStr > asOfDate) {
-    return { completedCount: 0, scheduledCount: 0, pointsEarned: 0, completionPercent: 0, hasScheduledTasks: false };
+    return { completedCount: 0, scheduledCount: 0, missedCount: 0, pointsEarned: 0, completionPercent: 0, hasScheduledTasks: false };
   }
   const completedByTask = new Map(getDateRecords(progress, dateStr).map((record) => [record.taskId, record]));
   const completedRecords = [...completedByTask.values()];
@@ -135,10 +137,12 @@ export function getDayStats(
   for (const record of completedRecords) knownTaskIds.add(record.taskId);
   const scheduledCount = knownTaskIds.size;
   const completedCount = completedRecords.length;
+  const missedCount = Math.max(0, scheduledCount - completedCount);
   const pointsEarned = completedRecords.reduce((sum, record) => sum + record.awardedPoints, 0);
   return {
     completedCount,
     scheduledCount,
+    missedCount,
     pointsEarned,
     completionPercent: scheduledCount ? Math.round(completedCount / scheduledCount * 100) : 0,
     hasScheduledTasks: scheduledCount > 0,
@@ -214,6 +218,44 @@ export function getActiveHabitCount(tasks: HabitTask[], today: string): number {
   }).length;
 }
 
+export function getAverageDailyCompletions(
+  tasks: HabitTask[],
+  progress: AvatarProgress,
+  today: string,
+  history?: TaskScheduleVersion[],
+): number {
+  const completedRecords = Object.values(progress.completionRecords).filter((record) => record.date <= today);
+  const uniqueCompleted = new Set(completedRecords.map((record) => `${record.taskId}:${record.date}`)).size;
+  if (uniqueCompleted === 0) return 0;
+
+  const candidateDates: string[] = [];
+  for (const version of getScheduleVersions(tasks, history)) {
+    if (version.startsOn <= today && version.startsOn > '0001-01-01') {
+      candidateDates.push(version.startsOn);
+    }
+  }
+  for (const record of completedRecords) {
+    candidateDates.push(record.date);
+  }
+  for (const date of progress.activeDates) {
+    if (date <= today) candidateDates.push(date);
+  }
+
+  if (candidateDates.length === 0) return 0;
+  candidateDates.sort();
+  const earliest = parseLocalDate(candidateDates[0]);
+  const end = parseLocalDate(today);
+  const trackedDays = Math.max(
+    1,
+    Math.floor(
+      (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+        Date.UTC(earliest.getFullYear(), earliest.getMonth(), earliest.getDate())) /
+        86_400_000,
+    ) + 1,
+  );
+  return Math.round((uniqueCompleted / trackedDays) * 10) / 10;
+}
+
 export function getOverviewStats(tasks: HabitTask[], progress: AvatarProgress, today: string, history?: TaskScheduleVersion[]): OverviewStats {
   const completedCount = new Set(Object.values(progress.completionRecords)
     .filter((record) => record.date <= today)
@@ -221,6 +263,7 @@ export function getOverviewStats(tasks: HabitTask[], progress: AvatarProgress, t
   return {
     totalCompletedTasks: completedCount,
     overallCompletionPercent: getOverallCompletionPercent(tasks, progress, today, history),
+    averageDailyCompletions: getAverageDailyCompletions(tasks, progress, today, history),
     currentStreak: computeCurrentStreak(progress.activeDates, today),
     bestStreak: Math.max(progress.bestStreak, computeBestStreak(progress.activeDates)),
     totalPointsEarned: progress.totalPointsEarned,
@@ -232,7 +275,7 @@ export function getOverviewStats(tasks: HabitTask[], progress: AvatarProgress, t
 
 export interface MonthlyStats extends PeriodStats {
   month: string;
-  days: Array<{ date: string; completedCount: number; scheduledCount: number; pointsEarned: number; completionPercent: number }>;
+  days: Array<{ date: string; completedCount: number; scheduledCount: number; missedCount: number; pointsEarned: number; completionPercent: number }>;
 }
 
 export function getMonthlyStats(tasks: HabitTask[], progress: AvatarProgress, monthDate: Date, history?: TaskScheduleVersion[], asOfDate = formatLocalDate()): MonthlyStats {
@@ -242,16 +285,18 @@ export function getMonthlyStats(tasks: HabitTask[], progress: AvatarProgress, mo
   const days = Array.from({ length: lastDay }, (_, index) => {
     const date = formatLocalDate(new Date(year, monthIndex, index + 1, 12));
     const stats = getDayStats(tasks, progress, date, history, asOfDate);
-    return { date, completedCount: stats.completedCount, scheduledCount: stats.scheduledCount, pointsEarned: stats.pointsEarned, completionPercent: stats.completionPercent };
+    return { date, completedCount: stats.completedCount, scheduledCount: stats.scheduledCount, missedCount: stats.missedCount, pointsEarned: stats.pointsEarned, completionPercent: stats.completionPercent };
   });
   const completedCount = days.reduce((sum, day) => sum + day.completedCount, 0);
   const scheduledCount = days.reduce((sum, day) => sum + day.scheduledCount, 0);
+  const missedCount = days.reduce((sum, day) => sum + day.missedCount, 0);
   const pointsEarned = days.reduce((sum, day) => sum + day.pointsEarned, 0);
   return {
     month: `${year}-${String(monthIndex + 1).padStart(2, '0')}`,
     days,
     completedCount,
     scheduledCount,
+    missedCount,
     pointsEarned,
     completionPercent: scheduledCount ? Math.round(completedCount / scheduledCount * 100) : 0,
     hasScheduledTasks: scheduledCount > 0,

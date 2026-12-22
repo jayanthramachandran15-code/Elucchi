@@ -105,11 +105,11 @@ export function purchaseFurnitureItem(
     return { ok: false, reason: 'already_owned' };
   }
 
-  if (currentProgress.pointsBalance < item.price) {
+  if (currentProgress.pointsBalance < 0 || currentProgress.pointsBalance < item.price) {
     return {
       ok: false,
       reason: 'insufficient_points',
-      pointsNeeded: item.price - currentProgress.pointsBalance,
+      pointsNeeded: Math.max(1, item.price - currentProgress.pointsBalance),
     };
   }
 

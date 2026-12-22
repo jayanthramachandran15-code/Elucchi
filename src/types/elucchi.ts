@@ -137,6 +137,8 @@ export interface PlacedFurnitureItem {
   col: number;
   /** Floor/rug: 0..3; Wall: 0 */
   row: number;
+  /** Optional isometric facing / rotation angle in degrees (0, 90, 180, 270). */
+  rotation?: number;
 }
 
 export interface AvatarProgress {

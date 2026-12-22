@@ -121,4 +121,25 @@ describe('roomEngine', () => {
       state.avatarProgressMap[state.selectedAvatarId].pointsBalance,
     );
   });
+
+  it('blocks purchases when pointsBalance is negative and keeps purchased items unplaced until arranged', () => {
+    const now = new Date(2026, 11, 8, 10, 0, 0);
+    const state = createSampleState(now);
+    const avatarId = state.selectedAvatarId;
+    state.avatarProgressMap[avatarId].pointsBalance = -10;
+
+    const blocked = purchaseFurnitureItem(state, 'chair-toadstool-stool', now);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.reason).toBe('insufficient_points');
+    expect(blocked.pointsNeeded).toBe(45);
+    expect(state.avatarProgressMap[avatarId].purchasedItemIds).toEqual([]);
+
+    // Restore enough points, buy item, and confirm it is owned in inventory but NOT auto-placed
+    state.avatarProgressMap[avatarId].pointsBalance = 50;
+    const bought = purchaseFurnitureItem(state, 'chair-toadstool-stool', now);
+    expect(bought.ok).toBe(true);
+    const nextProgress = bought.nextState!.avatarProgressMap[avatarId];
+    expect(nextProgress.purchasedItemIds).toEqual(['chair-toadstool-stool']);
+    expect(nextProgress.roomPlacements).toBeUndefined();
+  });
 });

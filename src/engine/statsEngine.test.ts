@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyAvatarProgress, getCompletionKey } from './habitEngine';
-import { ACHIEVEMENTS, getAchievementProgress, getActiveHabitCount, getDayStats, getMonthlyStats, getOverallCompletionPercent, getOverviewStats, getWeeklyStats, unlockEarnedAchievements } from './statsEngine';
+import { ACHIEVEMENTS, getAchievementProgress, getActiveHabitCount, getAverageDailyCompletions, getDayStats, getMonthlyStats, getOverallCompletionPercent, getOverviewStats, getWeeklyStats, unlockEarnedAchievements } from './statsEngine';
 import { HabitTask, TaskScheduleVersion } from '../types/elucchi';
 
 const dailyTask: HabitTask = {
@@ -174,5 +174,21 @@ describe('statsEngine', () => {
     expect(getAchievementProgress(progress, ACHIEVEMENTS.find((entry) => entry.id === 'earned-250-points')!, '2026-01-11')).toBe(0);
     expect(getAchievementProgress(progress, ACHIEVEMENTS.find((entry) => entry.id === 'five-active-days')!, '2026-01-11')).toBe(0);
     expect(unlockEarnedAchievements(progress, '2026-01-11').unlockedAchievementIds).not.toContain('first-quest');
+  });
+
+  it('computes missedCount and averageDailyCompletions accurately and handles zero activity', () => {
+    const emptyProgress = createEmptyAvatarProgress('fox-ranger');
+    expect(getAverageDailyCompletions([dailyTask], emptyProgress, '2026-01-07')).toBe(0);
+    expect(getOverviewStats([dailyTask], emptyProgress, '2026-01-07').averageDailyCompletions).toBe(0);
+
+    const progress = createEmptyAvatarProgress('fox-ranger');
+    addRecord(progress, 'daily', '2026-01-05', 10);
+    addRecord(progress, 'daily', '2026-01-06', 10);
+    // Days Jan 5, Jan 6, Jan 7 = 3 days; 2 completions => 2/3 = 0.7
+    expect(getAverageDailyCompletions([dailyTask], progress, '2026-01-07')).toBe(0.7);
+    expect(getDayStats([dailyTask], progress, '2026-01-07', undefined, '2026-01-07').missedCount).toBe(1);
+    const month = getMonthlyStats([dailyTask], progress, new Date(2026, 0, 12), undefined, '2026-01-07');
+    expect(month.missedCount).toBe(1);
+    expect(month.scheduledCount).toBe(3);
   });
 });

@@ -330,7 +330,7 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">Elucchi</div>
-              <div className="brand-subtitle">Cozy Habit World</div>
+              <div className="brand-subtitle">{appState.profile.name}&apos;s Cozy World</div>
             </div>
           </div>
 
@@ -443,6 +443,8 @@ export function App() {
         key={isSettingsOpen ? 'open' : 'closed'}
         isOpen={isSettingsOpen}
         profile={appState.profile}
+        avatar={activeAvatar}
+        progress={activeProgress}
         recentTransactions={activeProgress.transactions}
         onSaveProfile={handleSaveProfile}
         onResetDemoData={handleResetDemo}

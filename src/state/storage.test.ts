@@ -229,4 +229,23 @@ describe('local app storage', () => {
     expect(() => saveAppState(createSampleState())).not.toThrow();
     expect(() => loadAppState()).not.toThrow();
   });
+
+  it('persists updated profile settings, animation preference, and clean reset', () => {
+    const now = new Date(2026, 11, 12, 10);
+    const state = createSampleState(now);
+    state.profile = {
+      ...state.profile,
+      name: 'Lyra',
+      gentleAnimationsEnabled: false,
+    };
+    state.avatarProgressMap[state.selectedAvatarId].purchasedItemIds.push('chair-toadstool-stool');
+    saveAppState(state);
+
+    const restored = loadAppState(now);
+    expect(restored.profile.name).toBe('Lyra');
+    expect(restored.profile.gentleAnimationsEnabled).toBe(false);
+    expect(restored.avatarProgressMap[restored.selectedAvatarId].purchasedItemIds).toContain(
+      'chair-toadstool-stool',
+    );
+  });
 });

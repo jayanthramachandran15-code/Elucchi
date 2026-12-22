@@ -7,6 +7,7 @@ import {
   Move,
   Pencil,
   RotateCcw,
+  RotateCw,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -31,7 +32,7 @@ import {
   PlacementSurface,
 } from '../types/elucchi';
 import { FurniturePreviewIcon } from './FurnitureSprite';
-import { IsometricRoomCanvas } from './IsometricRoomCanvas';
+import { IsometricRoomCanvas, WorldSceneView } from './IsometricRoomCanvas';
 
 export type RoomMode = 'view' | 'edit' | 'shop';
 
@@ -64,7 +65,10 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
   onSaveLayout,
 }) => {
   const [mode, setMode] = useState<RoomMode>(initialMode);
-  const [activeCategory, setActiveCategory] = useState<FurnitureCategory>('beds');
+  const [sceneView, setSceneView] = useState<WorldSceneView>('outdoor');
+  const [activeCategory, setActiveCategory] = useState<FurnitureCategory | 'all'>('all');
+  const [buyingItemId, setBuyingItemId] = useState<string | null>(null);
+  const [lastPurchasedId, setLastPurchasedId] = useState<string | null>(null);
   const [draftPlacements, setDraftPlacements] = useState<PlacedFurnitureItem[]>(() =>
     getEffectiveRoomPlacements(progress),
   );
@@ -107,6 +111,7 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
     setPlacingItemId(null);
     setFeedbackMsg(null);
     setIsArrangeSheetCollapsed(false);
+    setSceneView('interior');
     setMode('edit');
   };
 
@@ -168,14 +173,32 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
     setSelectedInstanceId(null);
   };
 
-  const handleBuy = (itemId: string) => {
-    const res = onPurchaseItem(itemId);
-    setFeedbackMsg(res.message);
+  const handleRotateSelected = () => {
+    if (!selectedPlaced) return;
+    setDraftPlacements((prev) =>
+      prev.map((p) =>
+        p.instanceId === selectedPlaced.instanceId
+          ? { ...p, rotation: ((p.rotation ?? 0) + 90) % 360 }
+          : p,
+      ),
+    );
   };
 
-  const categoryItems = ROOM_FURNITURE_CATALOG.filter(
-    (item) => item.category === activeCategory,
-  );
+  const handleBuy = (itemId: string) => {
+    if (buyingItemId) return;
+    setBuyingItemId(itemId);
+    const res = onPurchaseItem(itemId);
+    setFeedbackMsg(res.message);
+    if (res.ok) {
+      setLastPurchasedId(itemId);
+    }
+    setBuyingItemId(null);
+  };
+
+  const categoryItems =
+    activeCategory === 'all'
+      ? ROOM_FURNITURE_CATALOG
+      : ROOM_FURNITURE_CATALOG.filter((item) => item.category === activeCategory);
 
   // Owned items that are not currently placed in the draft (1 copy per owned item)
   const placedItemIdSet = new Set(draftPlacements.map((p) => p.itemId));
@@ -197,16 +220,41 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
               <Sparkles size={13} color="var(--forest-green)" />
               {avatar.environmentName}
             </div>
-            <h1 className="room-title">{avatar.displayName}&apos;s Cottage</h1>
+            <h1 className="room-title">
+              {sceneView === 'interior'
+                ? `${avatar.displayName}'s Cottage Interior`
+                : `${avatar.displayName}'s Woodland Glade`}
+            </h1>
           </div>
 
           <div className="room-mode-pills">
             <button
               type="button"
-              className={`room-mode-btn ${mode === 'view' ? 'active' : ''}`}
-              onClick={() => (mode === 'edit' ? handleCancelEdit() : setMode('view'))}
+              className={`room-mode-btn ${mode === 'view' && sceneView === 'outdoor' ? 'active' : ''}`}
+              onClick={() => {
+                if (mode === 'edit') {
+                  handleCancelEdit();
+                } else {
+                  setMode('view');
+                }
+                setSceneView('outdoor');
+              }}
             >
               World
+            </button>
+            <button
+              type="button"
+              className={`room-mode-btn ${mode === 'view' && sceneView === 'interior' ? 'active' : ''}`}
+              onClick={() => {
+                if (mode === 'edit') {
+                  handleCancelEdit();
+                } else {
+                  setMode('view');
+                }
+                setSceneView('interior');
+              }}
+            >
+              Cottage
             </button>
             <button
               type="button"
@@ -226,6 +274,7 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
         </div>
 
         <IsometricRoomCanvas
+          sceneView={mode === 'edit' ? 'interior' : sceneView}
           avatar={avatar}
           emotion={emotion}
           dialogueSeed={dialogueSeed}
@@ -238,19 +287,52 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
           onSelectPlacedItem={handleSelectPlacedItem}
           onSelectSlot={handleSelectSlot}
           onTapCompanion={onTapCompanion}
+          onEnterCottage={() => {
+            setMode('view');
+            setSceneView('interior');
+          }}
+          onExitCottage={() => {
+            if (mode === 'edit') {
+              handleCancelEdit();
+            } else {
+              setMode('view');
+            }
+            setSceneView('outdoor');
+          }}
         />
 
         {feedbackMsg && (
           <div className="room-feedback-banner" role="status">
             <span>{feedbackMsg}</span>
-            <button
-              type="button"
-              className="room-feedback-close"
-              onClick={() => setFeedbackMsg(null)}
-              aria-label="Dismiss message"
-            >
-              <X size={14} />
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {lastPurchasedId && mode === 'shop' && (
+                <button
+                  type="button"
+                  className="shop-owned-btn"
+                  onClick={() => {
+                    const targetId = lastPurchasedId;
+                    setLastPurchasedId(null);
+                    enterEditMode();
+                    if (!placedItemIdSet.has(targetId)) {
+                      setPlacingItemId(targetId);
+                    }
+                  }}
+                >
+                  Place Now
+                </button>
+              )}
+              <button
+                type="button"
+                className="room-feedback-close"
+                onClick={() => {
+                  setFeedbackMsg(null);
+                  setLastPurchasedId(null);
+                }}
+                aria-label="Dismiss message"
+              >
+                <X size={14} />
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -286,13 +368,23 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
                 <Move size={14} />
                 {getFurnitureById(selectedPlaced.itemId)?.name}
               </span>
-              <button
-                type="button"
-                className="room-remove-btn"
-                onClick={handleRemoveSelected}
-              >
-                <Trash2 size={14} /> Remove to Bag
-              </button>
+              <div className="selected-item-buttons">
+                <button
+                  type="button"
+                  className="room-rotate-btn"
+                  onClick={handleRotateSelected}
+                  aria-label="Rotate selected furniture"
+                >
+                  <RotateCw size={14} /> Rotate
+                </button>
+                <button
+                  type="button"
+                  className="room-remove-btn"
+                  onClick={handleRemoveSelected}
+                >
+                  <Trash2 size={14} /> Remove to Bag
+                </button>
+              </div>
             </div>
           )}
 
@@ -367,6 +459,15 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
           </div>
 
           <div className="shop-tabs-scroll" role="tablist" aria-label="Furniture categories">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === 'all'}
+              className={`shop-cat-tab ${activeCategory === 'all' ? 'active' : ''}`}
+              onClick={() => setActiveCategory('all')}
+            >
+              All ({ROOM_FURNITURE_CATALOG.length})
+            </button>
             {FURNITURE_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
@@ -385,15 +486,26 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
             {categoryItems.map((item) => {
               const owned = isFurnitureOwned(progress, item.id);
               const canAfford = progress.pointsBalance >= item.price;
+              const stateClass = owned
+                ? 'is-owned'
+                : canAfford
+                  ? 'is-affordable'
+                  : 'is-locked';
 
               return (
-                <article key={item.id} className="shop-item-card">
+                <article key={item.id} className={`shop-item-card ${stateClass}`}>
                   <div className="shop-item-preview">
                     <FurniturePreviewIcon itemId={item.id} size={56} />
                   </div>
 
                   <div className="shop-item-body">
-                    <div className="shop-item-name">{item.name}</div>
+                    <div className="shop-item-name-row">
+                      <div className="shop-item-name">{item.name}</div>
+                      {owned && <span className="shop-state-tag owned">Owned</span>}
+                      {!owned && !canAfford && (
+                        <span className="shop-state-tag locked">Locked</span>
+                      )}
+                    </div>
                     <p className="shop-item-desc">{item.description}</p>
 
                     <div className="shop-item-footer">
@@ -412,15 +524,16 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
                             }
                           }}
                         >
-                          <Check size={13} /> Owned · Place
+                          <Check size={13} /> {placedItemIdSet.has(item.id) ? 'Placed · Move' : 'Place in Room'}
                         </button>
                       ) : canAfford ? (
                         <button
                           type="button"
+                          disabled={buyingItemId !== null}
                           className="wood-button wood-button-sm"
                           onClick={() => handleBuy(item.id)}
                         >
-                          Buy
+                          {buyingItemId === item.id ? 'Buying...' : 'Buy'}
                         </button>
                       ) : (
                         <span className="shop-need-pts">
