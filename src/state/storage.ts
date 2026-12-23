@@ -1,4 +1,4 @@
-import { createSampleState } from '../data/sampleData';
+import { createInitialAppState } from '../data/initialState';
 import { AVATAR_IDENTITIES } from '../data/avatars';
 import { COTTAGE_LAYOUT_VERSION, migrateRoomPlacementsForCottage } from '../engine/roomEngine';
 import { createEmptyAvatarProgress, formatLocalDate, getCompletionKey, reconcileStateForDate } from '../engine/habitEngine';
@@ -6,9 +6,43 @@ import { AvatarProgress, ElucchiAppState, HabitTask, PlacedFurnitureItem, PointT
 
 const STORAGE_KEY = 'elucchi_app_state_v1';
 const CORRUPT_BACKUP_KEY = `${STORAGE_KEY}_corrupt_backup`;
+const LEGACY_DEMO_TASKS = [
+  ['task-water', 'Drink enough water'],
+  ['task-read', 'Read for 15 minutes'],
+  ['task-exercise', 'Exercise for 20 minutes'],
+  ['task-study', 'Deep focus session (2 hours)'],
+  ['task-tidy', 'Tidy desk & plan tomorrow'],
+] as const;
+const LEGACY_DEMO_TRANSACTION_IDS = Array.from({ length: 6 }, (_, index) => `tx-seed-${index + 1}`);
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * One-time compatibility cleanup for the exact untouched demo snapshot
+ * produced by older first launches. Any changed progress is treated as user data.
+ */
+function isUntouchedLegacyDemo(value: unknown): boolean {
+  if (!isObject(value) || value.avatarSelectionComplete !== true || value.selectedAvatarId !== 'fox-ranger' ||
+    !isObject(value.profile) || value.profile.name !== 'Adventurer' || value.profile.title !== 'Woodland Apprentice' ||
+    value.profile.dailyReminderEnabled !== true || value.profile.gentleAnimationsEnabled !== true || !Array.isArray(value.tasks) ||
+    value.tasks.length !== LEGACY_DEMO_TASKS.length || value.taskScheduleHistory !== undefined ||
+    !isObject(value.avatarProgressMap)) return false;
+  const tasks = value.tasks as unknown[];
+  const tasksMatch = LEGACY_DEMO_TASKS.every(([id, title]) =>
+    tasks.some((task: unknown) => isObject(task) && task.id === id && task.title === title));
+  if (!tasksMatch) return false;
+  const progress = value.avatarProgressMap['fox-ranger'];
+  if (!isObject(progress) || progress.pointsBalance !== 95 || progress.totalPointsEarned !== 95 ||
+    progress.pointsSpent !== 0 || progress.currentStreak !== 5 || progress.bestStreak !== 7 ||
+    !Array.isArray(progress.purchasedItemIds) || progress.purchasedItemIds.length !== 0 ||
+    !Array.isArray(progress.transactions) || progress.transactions.length !== LEGACY_DEMO_TRANSACTION_IDS.length ||
+    progress.levelPlaceholder !== 3 || progress.roomPlacements !== undefined || progress.unlockedAchievementIds !== undefined ||
+    !isObject(progress.completionRecords) || Object.keys(progress.completionRecords).length !== 6) return false;
+  const transactions = progress.transactions as unknown[];
+  return LEGACY_DEMO_TRANSACTION_IDS.every((id) => transactions.some((transaction: unknown) =>
+    isObject(transaction) && transaction.id === id));
 }
 
 function isTask(value: unknown): value is HabitTask {
@@ -136,7 +170,7 @@ function normalizeProgress(avatarId: string, value: unknown): AvatarProgress {
 
 function normalizeStoredState(value: unknown, now: Date): ElucchiAppState | null {
   if (!isObject(value) || value.version !== 1) return null;
-  const defaults = createSampleState(now);
+  const defaults = createInitialAppState(now);
   const knownAvatarIds = new Set(AVATAR_IDENTITIES.map((avatar) => avatar.id));
   const hasValidSavedAvatar = typeof value.selectedAvatarId === 'string' && knownAvatarIds.has(value.selectedAvatarId);
   const selectedAvatarId: string = hasValidSavedAvatar
@@ -222,15 +256,20 @@ export function loadAppState(now: Date = new Date()): ElucchiAppState {
   try {
     raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const initial = { ...createSampleState(now), avatarSelectionComplete: false };
+      const initial = createInitialAppState(now);
       saveAppState(initial);
       return initial;
     }
     const parsed: unknown = JSON.parse(raw);
+    if (isUntouchedLegacyDemo(parsed)) {
+      const clean = createInitialAppState(now);
+      saveAppState(clean);
+      return clean;
+    }
     const normalized = normalizeStoredState(parsed, now);
     if (!normalized) {
       preserveCorruptData(raw);
-      const fallback = { ...createSampleState(now), avatarSelectionComplete: false };
+      const fallback = createInitialAppState(now);
       saveAppState(fallback);
       return fallback;
     }
@@ -239,7 +278,7 @@ export function loadAppState(now: Date = new Date()): ElucchiAppState {
     return restored;
   } catch {
     if (raw !== null) preserveCorruptData(raw);
-    const fallback = { ...createSampleState(now), avatarSelectionComplete: false };
+    const fallback = createInitialAppState(now);
     saveAppState(fallback);
     return fallback;
   }
@@ -253,8 +292,8 @@ export function saveAppState(state: ElucchiAppState): void {
   }
 }
 
-export function resetToSampleState(now: Date = new Date()): ElucchiAppState {
-  const sample = createSampleState(now);
-  saveAppState(sample);
-  return sample;
+export function resetToFreshState(now: Date = new Date()): ElucchiAppState {
+  const fresh = createInitialAppState(now);
+  saveAppState(fresh);
+  return fresh;
 }

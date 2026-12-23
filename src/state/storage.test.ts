@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSampleState } from '../data/sampleData';
+import { createSampleState } from '../test/fixtures/sampleData';
 import { getCompletionKey } from '../engine/habitEngine';
 import { confirmAvatarSelection } from '../engine/avatarSelection';
 import { ElucchiAppState } from '../types/elucchi';
-import { loadAppState, saveAppState } from './storage';
+import { loadAppState, resetToFreshState, saveAppState } from './storage';
 
 const STATE_KEY = 'elucchi_app_state_v1';
 const CORRUPT_KEY = `${STATE_KEY}_corrupt_backup`;
@@ -83,14 +83,68 @@ describe('local app storage', () => {
     expect(restoredProgress.roomPlacements).toEqual(state.avatarProgressMap['owl-mage'].roomPlacements);
   });
 
-  it('initializes missing storage with a persisted safe sample state', () => {
+  it('initializes a genuinely fresh install without development tasks or progress', () => {
     const now = new Date(2026, 11, 12, 10);
     const loaded = loadAppState(now);
     expect(loaded.version).toBe(1);
-    expect(loaded.tasks.length).toBeGreaterThan(0);
-    expect(JSON.parse(storage.getItem(STATE_KEY) ?? 'null').selectedAvatarId).toBe(loaded.selectedAvatarId);
     expect(loaded.avatarSelectionComplete).toBe(false);
+    expect(loaded.tasks).toEqual([]);
+    expect(loaded.taskScheduleHistory).toEqual([]);
+    expect(JSON.parse(storage.getItem(STATE_KEY) ?? 'null').selectedAvatarId).toBe(loaded.selectedAvatarId);
+    for (const progress of Object.values(loaded.avatarProgressMap)) {
+      expect(progress).toMatchObject({
+        pointsBalance: 0, totalPointsEarned: 0, pointsSpent: 0,
+        currentStreak: 0, bestStreak: 0, activeDates: [], completionRecords: {},
+        transactions: [], purchasedItemIds: [],
+      });
+    }
+    expect(JSON.stringify(loaded)).not.toContain('task-water');
+    expect(JSON.stringify(loaded)).not.toContain('tx-seed');
     expect(loadAppState(now).avatarSelectionComplete).toBe(false);
+  });
+
+  it('resets only after explicit reset action and returns to clean companion onboarding', () => {
+    const fresh = resetToFreshState(new Date(2026, 11, 12, 10));
+    expect(fresh.avatarSelectionComplete).toBe(false);
+    expect(fresh.tasks).toEqual([]);
+    expect(fresh.taskScheduleHistory).toEqual([]);
+    expect(fresh.avatarProgressMap[fresh.selectedAvatarId].pointsBalance).toBe(0);
+    expect(loadAppState(new Date(2026, 11, 12, 10))).toMatchObject({
+      selectedAvatarId: fresh.selectedAvatarId,
+      avatarSelectionComplete: false,
+      tasks: [],
+      taskScheduleHistory: [],
+      avatarProgressMap: {
+        [fresh.selectedAvatarId]: { pointsBalance: 0, transactions: [], purchasedItemIds: [] },
+      },
+    });
+  });
+
+  it('replaces the exact untouched legacy demo snapshot with a clean first-launch state', () => {
+    const now = new Date(2026, 11, 12, 10);
+    saveAppState(createSampleState(now));
+
+    const restored = loadAppState(now);
+    expect(restored.avatarSelectionComplete).toBe(false);
+    expect(restored.tasks).toEqual([]);
+    expect(restored.taskScheduleHistory).toEqual([]);
+    expect(restored.avatarProgressMap['fox-ranger']).toMatchObject({
+      pointsBalance: 0, totalPointsEarned: 0, currentStreak: 0, bestStreak: 0,
+      activeDates: [], completionRecords: {}, transactions: [], purchasedItemIds: [],
+    });
+  });
+
+  it('keeps legacy demo-shaped state when the user has changed their profile or progress', () => {
+    const now = new Date(2026, 11, 12, 10);
+    const saved = createSampleState(now);
+    saved.profile.name = 'My Adventurer';
+    saved.avatarProgressMap['fox-ranger'].pointsBalance += 3;
+    saveAppState(saved);
+
+    const restored = loadAppState(now);
+    expect(restored.profile.name).toBe('My Adventurer');
+    expect(restored.tasks).toHaveLength(5);
+    expect(restored.avatarProgressMap['fox-ranger'].pointsBalance).toBe(98);
   });
 
   it('does not onboard an existing saved user with a valid avatar ID', () => {
@@ -107,6 +161,10 @@ describe('local app storage', () => {
   it('backfills task schedule history for existing saved tasks without changing the storage key or task data', () => {
     const now = new Date(2026, 11, 12, 10);
     const legacy = createSampleState(now);
+    const priorProgress = legacy.avatarProgressMap[legacy.selectedAvatarId];
+    priorProgress.pointsBalance = 245;
+    priorProgress.purchasedItemIds = ['chair-toadstool-stool'];
+    const priorTransactions = structuredClone(priorProgress.transactions);
     delete (legacy as Partial<ElucchiAppState>).taskScheduleHistory;
     const task = legacy.tasks[0];
     saveAppState(legacy);
@@ -115,6 +173,9 @@ describe('local app storage', () => {
     expect(storage.getItem(STATE_KEY)).not.toBeNull();
     expect(restored.tasks).toEqual(legacy.tasks);
     expect(restored.taskScheduleHistory?.some((version) => version.task.id === task.id && version.endsOn === null)).toBe(true);
+    expect(restored.avatarProgressMap[legacy.selectedAvatarId].pointsBalance).toBe(245);
+    expect(restored.avatarProgressMap[legacy.selectedAvatarId].purchasedItemIds).toEqual(['chair-toadstool-stool']);
+    expect(restored.avatarProgressMap[legacy.selectedAvatarId].transactions).toEqual(priorTransactions);
   });
 
   it('persists a confirmed avatar and restores it on the next load', () => {
@@ -183,6 +244,7 @@ describe('local app storage', () => {
     const now = new Date(2026, 11, 12, 10);
     const state = createSampleState(now);
     const progress = state.avatarProgressMap[state.selectedAvatarId];
+    progress.pointsBalance += 1;
     const before = {
       balance: progress.pointsBalance,
       earned: progress.totalPointsEarned,
@@ -216,11 +278,13 @@ describe('local app storage', () => {
     expect(restored.map((transaction) => transaction.amount)).toEqual([10, -10]);
   });
 
-  it('backs up invalid JSON before restoring a safe sample instead of crashing', () => {
+  it('backs up invalid JSON before restoring a clean state instead of crashing', () => {
     const corrupt = '{ this is not valid json';
     storage.setItem(STATE_KEY, corrupt);
     const loaded = loadAppState(new Date(2026, 11, 12, 10));
     expect(loaded.version).toBe(1);
+    expect(loaded.tasks).toEqual([]);
+    expect(loaded.avatarProgressMap[loaded.selectedAvatarId].transactions).toEqual([]);
     expect(storage.getItem(CORRUPT_KEY)).toBe(corrupt);
     expect(JSON.parse(storage.getItem(STATE_KEY) ?? 'null').version).toBe(1);
   });

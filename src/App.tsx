@@ -37,7 +37,7 @@ import {
   exitAndroidApp,
   registerAndroidLifecycleHandlers,
 } from './platform/android';
-import { loadAppState, resetToSampleState, saveAppState } from './state/storage';
+import { loadAppState, resetToFreshState, saveAppState } from './state/storage';
 import { ElucchiAppState, HabitTask, NavTab, PlacedFurnitureItem, UserProfile } from './types/elucchi';
 
 export function App() {
@@ -277,8 +277,8 @@ export function App() {
     setEditingTask(null);
   };
 
-  const handleResetDemo = () => {
-    const fresh = resetToSampleState();
+  const handleResetProgress = () => {
+    const fresh = resetToFreshState();
     updateAndPersistAppState(() => fresh);
     setCompletionFeedback(null);
   };
@@ -447,7 +447,7 @@ export function App() {
         progress={activeProgress}
         recentTransactions={activeProgress.transactions}
         onSaveProfile={handleSaveProfile}
-        onResetDemoData={handleResetDemo}
+        onResetProgress={handleResetProgress}
         onClose={() => setIsSettingsOpen(false)}
       />
 

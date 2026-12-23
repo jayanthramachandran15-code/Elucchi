@@ -106,7 +106,7 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
             <button type="button" className="wood-button wood-button-sm calendar-add-task" onClick={() => onCreateTask(selectedDate)}><Plus size={15} /> Add quest</button></div>
         </div>
         {summary.tasks.length === 0 ? (
-          <p className="calendar-empty">No quests are scheduled for this day.</p>
+          <p className="calendar-empty">No quests are scheduled for this day. Add a quest to begin your calendar.</p>
         ) : (
           <ul className="calendar-task-list">
             {summary.tasks.map((task) => {

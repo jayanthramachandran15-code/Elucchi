@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ROOM_PLACEMENTS, getFurnitureById } from '../data/roomCatalog';
-import { createSampleState } from '../data/sampleData';
+import { createSampleState } from '../test/fixtures/sampleData';
 import { formatLocalDate, getCompletionKey, toggleTaskCompletion } from './habitEngine';
 import {
   canPlaceFurnitureAt,

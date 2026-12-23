@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR_IDENTITIES } from '../data/avatars';
-import { createSampleState } from '../data/sampleData';
+import { createSampleState } from '../test/fixtures/sampleData';
 import { confirmAvatarSelection } from './avatarSelection';
 
 describe('initial avatar selection', () => {

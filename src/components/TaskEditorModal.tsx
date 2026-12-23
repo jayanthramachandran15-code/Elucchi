@@ -78,7 +78,7 @@ export function TaskEditorModal({ task, initialDate, onSave, onClose }: TaskEdit
           </label>
           <p className="task-reward-note" aria-live="polite">
             {title.trim()
-              ? `Recommended: Grade ${grade.grade} · ${grade.label} · ${grade.basePoints} base points. Streak bonuses are added when completed.`
+              ? `Recommended: Grade ${grade.grade} · ${grade.label} · ${grade.basePoints} base points. ${grade.explanation} Streak bonuses are added when completed.`
               : 'Enter a task name to see its automatic grade and base reward.'}
           </p>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyAvatarProgress, formatLocalDate, getCompletionKey, getTasksForDate, toggleTaskCompletion } from './habitEngine';
-import { createSampleState } from '../data/sampleData';
+import { createSampleState } from '../test/fixtures/sampleData';
 import { createCustomTask, deleteHabitTask, TaskDraft, updateHabitTask } from './taskManagement';
 import { getDayStats } from './statsEngine';
 import { getCalendarDaySummary } from './calendarEngine';

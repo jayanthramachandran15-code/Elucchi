@@ -1,12 +1,12 @@
-import { AVATAR_IDENTITIES } from './avatars';
-import { DEFAULT_ECONOMY_CONFIG } from './config';
+import { AVATAR_IDENTITIES } from '../../data/avatars';
+import { DEFAULT_ECONOMY_CONFIG } from '../../data/config';
 import {
   addDays,
   createEmptyAvatarProgress,
   formatLocalDate,
   getCompletionKey,
-} from '../engine/habitEngine';
-import { AvatarProgress, ElucchiAppState, HabitTask } from '../types/elucchi';
+} from '../../engine/habitEngine';
+import { AvatarProgress, ElucchiAppState, HabitTask } from '../../types/elucchi';
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 

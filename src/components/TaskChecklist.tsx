@@ -153,7 +153,7 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
               ? 'All scheduled quests for today are complete!'
               : filter === 'completed'
                 ? 'No quests completed yet today — pick any quest to begin.'
-                : 'No quests scheduled for today.'}
+                : 'Your quest journal is empty. Tap Add Quest above to begin your adventure.'}
           </div>
         ) : (
           visibleTasks.map(({ task, isCompleted, rewardInfo }) => {

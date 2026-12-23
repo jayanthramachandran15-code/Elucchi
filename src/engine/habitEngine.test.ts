@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AVATAR_IDENTITIES } from '../data/avatars';
-import { createSampleState } from '../data/sampleData';
+import { createSampleState } from '../test/fixtures/sampleData';
 import {
   addDays,
   formatLocalDate,

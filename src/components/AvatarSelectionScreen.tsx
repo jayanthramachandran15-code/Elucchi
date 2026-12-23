@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Coins, Flame, ShieldCheck, Sparkles } from 'lucide-react';
+import { Coins, Flame, ShieldCheck, Sparkles } from 'lucide-react';
 import { AVATAR_IDENTITIES, getAvatarById } from '../data/avatars';
 import { createEmptyAvatarProgress } from '../engine/habitEngine';
 import { AvatarProgress } from '../types/elucchi';
@@ -20,7 +20,6 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
   const selectedAvatar = getAvatarById(draftAvatarId);
   const selectedProgress =
     avatarProgressMap[selectedAvatar.id] ?? createEmptyAvatarProgress(selectedAvatar.id);
-  const isAlreadyActive = selectedAvatar.id === activeAvatarId;
 
   return (
     <section className="avatar-select-page" aria-label="Choose your companion">
@@ -42,11 +41,6 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
           <div className="avatar-spotlight-info">
             <div className="avatar-spotlight-badges">
               <span className="personality-pill">{selectedAvatar.personality}</span>
-              {isAlreadyActive && (
-                <span className="active-companion-pill">
-                  <Check size={11} strokeWidth={3} /> Current
-                </span>
-              )}
             </div>
 
             <h2 className="avatar-spotlight-title">{selectedAvatar.displayName}</h2>
@@ -70,7 +64,6 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
       <div className="avatar-grid" role="radiogroup" aria-label="All 10 companions">
         {AVATAR_IDENTITIES.map((avatar) => {
           const isDraftSelected = avatar.id === draftAvatarId;
-          const isCurrent = avatar.id === activeAvatarId;
 
           return (
             <button
@@ -85,11 +78,6 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
             >
               <div className="avatar-grid-top-badges">
                 <span className="personality-pill">{avatar.personality}</span>
-                {isCurrent && (
-                  <span className="active-dot-badge" title="Currently active companion">
-                    Active
-                  </span>
-                )}
               </div>
 
               <div className="avatar-grid-portrait-wrap">
@@ -115,9 +103,7 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
           onClick={() => onConfirmAvatar(selectedAvatar.id)}
         >
           <ShieldCheck size={18} />
-          {isAlreadyActive
-            ? `Keep ${selectedAvatar.personality} (${selectedAvatar.animal} ${selectedAvatar.rpgClass})`
-            : `Confirm ${selectedAvatar.personality} (${selectedAvatar.animal} ${selectedAvatar.rpgClass})`}
+          {`Begin with ${selectedAvatar.personality} (${selectedAvatar.animal} ${selectedAvatar.rpgClass})`}
         </button>
       </div>
     </section>

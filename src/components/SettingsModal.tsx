@@ -24,7 +24,7 @@ interface SettingsModalProps {
   progress: AvatarProgress;
   recentTransactions: PointTransaction[];
   onSaveProfile: (updates: Partial<UserProfile>) => void;
-  onResetDemoData: () => void;
+  onResetProgress: () => void;
   onClose: () => void;
 }
 
@@ -41,7 +41,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   progress,
   recentTransactions,
   onSaveProfile,
-  onResetDemoData,
+  onResetProgress,
   onClose,
 }) => {
   const [draftName, setDraftName] = useState(profile.name);
@@ -279,11 +279,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <section className="settings-danger-box" aria-label="Reset progress">
           <div className="settings-danger-title">
             <AlertTriangle size={15} />
-            Reset Progress to Starter Data
+            Reset Progress
           </div>
           <p className="settings-danger-copy">
             Erases your custom quests, completion history, earned points, streaks,
-            owned furniture, and saved cottage layout, restoring the initial demo state.
+            owned furniture, and saved cottage layout. The app will return to companion selection with a clean start.
           </p>
 
           {!confirmResetOpen ? (
@@ -310,7 +310,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   className="settings-confirm-reset-btn"
                   onClick={() => {
-                    onResetDemoData();
+                    onResetProgress();
                     setConfirmResetOpen(false);
                     onClose();
                   }}

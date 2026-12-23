@@ -223,6 +223,12 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
         </div>
       </header>
 
+      {tasks.length === 0 && Object.keys(progress.completionRecords).length === 0 && (
+        <p className="empty-journal-box" role="status">
+          Your chronicle is ready to begin. Add your first quest on Home to start tracking progress.
+        </p>
+      )}
+
       {/* A. Overview */}
       <section className="stats-panel" aria-labelledby="stats-overview-title">
         <h2 id="stats-overview-title">Overview</h2>
