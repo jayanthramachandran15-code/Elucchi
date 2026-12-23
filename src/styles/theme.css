@@ -219,6 +219,17 @@ h4 {
   min-width: 0;
 }
 
+.rpg-artwork {
+  display: inline-block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.brand-identity-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.brand-primary-logo { width: 88px; height: 48px; object-fit: contain; }
+.avatar-onboarding-logo { display: block; width: min(190px, 64vw); height: auto; margin: 0 auto 6px; }
+
 .brand-seal {
   width: 34px;
   height: 34px;
@@ -284,6 +295,7 @@ h4 {
   place-items: center;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65);
 }
+.points-coin-icon .rpg-artwork { width: 23px; height: 23px; }
 
 .points-shop-tag {
   font-size: 0.66rem;
@@ -1235,16 +1247,14 @@ h4 {
 }
 
 .fantasy-coin-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #f7cf68, #c78822);
-  color: #fff9e8;
-  font-size: 0.62rem;
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: transparent;
   display: grid;
   place-items: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
+.fantasy-coin-dot .rpg-artwork { width: 20px; height: 20px; }
 
 .coin-reward-badge.earned {
   background: linear-gradient(180deg, #e5efe0 0%, #d1e2cb 100%);
@@ -3044,6 +3054,8 @@ h4 {
   background: var(--sage-soft);
   color: var(--forest-deep);
 }
+.calendar-empty { display: flex; align-items: center; gap: 10px; }
+.calendar-empty p { margin: 0; }
 .calendar-heading h1 { margin: 0; font-size: 1.25rem; }
 .calendar-heading p,
 .calendar-day-heading p { margin: 2px 0 0; color: var(--text-muted); font-size: 0.78rem; }
@@ -3189,6 +3201,7 @@ h4 {
 .task-editor-form { display: flex; flex-direction: column; gap: 2px; }
 .task-editor-form .form-field { margin-bottom: 10px; text-align: left; }
 .task-editor-form .form-field > span { font-size: 0.82rem; font-weight: 800; color: var(--text-muted); }
+.task-editor-form .form-field > span .rpg-artwork { margin-right: 4px; vertical-align: -4px; }
 .task-editor-form .form-field small { font-weight: 600; }
 .task-editor-form input,
 .task-editor-form select,
@@ -3306,6 +3319,10 @@ h4 {
   border-bottom: 1px solid rgba(139, 94, 60, 0.22);
   color: #67461d;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 0.75rem;
   font-weight: 800;
 }
@@ -3777,6 +3794,19 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.room-shop-title { display: flex; align-items: center; gap: 7px; font-size: 1.18rem; }
+.room-shop-title .rpg-artwork { width: 32px; height: 32px; }
+.task-add-button .rpg-artwork { width: 21px; height: 21px; }
+.stats-page-icon .rpg-artwork { width: 31px; height: 31px; }
+.stats-achievement-icon .rpg-artwork { width: 29px; height: 29px; }
+.streak-lantern-medallion .rpg-artwork { width: 42px; height: 42px; }
+
+@media (max-width: 440px) {
+  .brand-primary-logo { width: 77px; height: 44px; }
+  .brand-subtitle { font-size: 0.62rem; }
+  .room-shop-title { font-size: 1rem !important; }
 }
 
 .avatar-select-heading {

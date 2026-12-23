@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Coins,
   Move,
   Pencil,
   RotateCcw,
@@ -32,6 +31,7 @@ import {
   PlacementSurface,
 } from '../types/elucchi';
 import { FurniturePreviewIcon } from './FurnitureSprite';
+import { RpgArtwork } from './RpgArtwork';
 import { IsometricRoomCanvas, WorldSceneView } from './IsometricRoomCanvas';
 
 export type RoomMode = 'view' | 'edit' | 'shop';
@@ -447,14 +447,14 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
         <div className="parchment-card room-panel-card" aria-label="Woodland Furniture Shop">
           <div className="room-shop-top">
             <div>
-              <h2 style={{ fontSize: '1.18rem' }}>Cottage Furniture Shop</h2>
+              <h2 className="room-shop-title"><RpgArtwork name="marketStall" size={32} /> Cottage Furniture Shop</h2>
               <p className="room-panel-hint" style={{ marginTop: 2 }}>
                 Spend earned quest points to grow {avatar.displayName}&apos;s home
               </p>
             </div>
 
             <span className="shop-balance-chip">
-              <Coins size={14} color="#b77b20" />
+              <RpgArtwork name="points" size={22} />
               {progress.pointsBalance} pts
             </span>
           </div>

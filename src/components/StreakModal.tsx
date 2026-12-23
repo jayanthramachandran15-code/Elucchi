@@ -1,7 +1,8 @@
 import React from 'react';
-import { Award, Flame, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { getStreakTier } from '../engine/habitEngine';
 import { EconomyConfig } from '../types/elucchi';
+import { RpgArtwork } from './RpgArtwork';
 
 interface StreakModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const StreakModal: React.FC<StreakModalProps> = ({
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 id="streak-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Flame size={22} color="#c57429" />
+            <RpgArtwork name="streak" size={30} />
             Streak &amp; Bonus Guide
           </h3>
           <button
@@ -57,7 +58,7 @@ export const StreakModal: React.FC<StreakModalProps> = ({
               className="preview-stat-value"
               style={{ display: 'flex', alignItems: 'center', gap: 6 }}
             >
-              <Award size={18} color="var(--gold-accent)" />
+              <RpgArtwork name="badgeStreak7" size={24} />
               {bestStreak} days
             </div>
           </div>

@@ -1,15 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
-  Award,
   Check,
   ChevronLeft,
   ChevronRight,
-  Coins,
-  Flame,
-  ShoppingBag,
   Sprout,
   Target,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import {
@@ -30,6 +25,16 @@ import {
 } from '../engine/statsEngine';
 import { AvatarProgress, HabitTask, TaskScheduleVersion } from '../types/elucchi';
 import { ChartPoint, StatsCharts } from './StatsCharts';
+import { RpgArtwork, RpgArtworkName } from './RpgArtwork';
+
+const ACHIEVEMENT_ART: Record<string, RpgArtworkName> = {
+  'first-quest': 'badgeFirst',
+  'seven-day-streak': 'badgeStreak7',
+  'thirty-quests': 'badgeTasks30',
+  'thirty-day-streak': 'badgeMastery',
+  'earned-250-points': 'achievementMedal',
+  'five-active-days': 'badgeConsistency',
+};
 
 type StatsPeriod = 'daily' | 'weekly' | 'monthly';
 
@@ -215,7 +220,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
     <section className="stats-screen" aria-label="Adventure progress dashboard">
       <header className="stats-page-heading">
         <span className="stats-page-icon">
-          <TrendingUp size={20} />
+          <RpgArtwork name="questScroll" size={31} />
         </span>
         <div>
           <h1>Adventure Chronicle</h1>
@@ -250,7 +255,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
           </article>
           <article className="stats-metric">
             <span>
-              <Flame size={15} /> Current streak
+              <RpgArtwork name="streak" size={22} /> Current streak
             </span>
             <strong>
               {overview.currentStreak} <small>days</small>
@@ -258,7 +263,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
           </article>
           <article className="stats-metric">
             <span>
-              <Award size={15} /> Best streak
+              <RpgArtwork name="badgeStreak7" size={22} /> Best streak
             </span>
             <strong>
               {overview.bestStreak} <small>days</small>
@@ -266,13 +271,13 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
           </article>
           <article className="stats-metric">
             <span>
-              <Coins size={15} /> Total points earned
+              <RpgArtwork name="points" size={22} /> Total points earned
             </span>
             <strong>{overview.totalPointsEarned}</strong>
           </article>
           <article className="stats-metric">
             <span>
-              <TrendingUp size={15} /> Avg. daily quests
+              <RpgArtwork name="stats" size={22} /> Avg. daily quests
             </span>
             <strong>
               {overview.averageDailyCompletions} <small>/ day</small>
@@ -280,7 +285,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
           </article>
           <article className="stats-metric">
             <span>
-              <ShoppingBag size={15} /> Points spent
+              <RpgArtwork name="rewardChest" size={22} /> Points spent
             </span>
             <strong>{overview.totalPointsSpent}</strong>
           </article>
@@ -391,10 +396,10 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
 
             <div className="stats-daily-summary" style={{ marginTop: 8 }}>
               <span className="stats-streak-chip">
-                <Flame size={14} /> {computeCurrentStreak(progress.activeDates, selectedDate)}d streak on this date
+                <RpgArtwork name="streakTorch" size={20} /> {computeCurrentStreak(progress.activeDates, selectedDate)}d streak on this date
               </span>
               <span className="stats-points-chip">
-                <Coins size={14} /> {daily.pointsEarned} pts
+                <RpgArtwork name="points" size={20} /> {daily.pointsEarned} pts
               </span>
             </div>
 
@@ -643,7 +648,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
             <h2 id="stats-achievements-title">Milestones</h2>
             <p>Earned milestones stay with your adventure.</p>
           </div>
-          <Award size={19} color="var(--gold-accent)" />
+          <RpgArtwork name="achievementStar" size={30} />
         </div>
         <div className="stats-achievement-list">
           {ACHIEVEMENTS.map((achievement) => {
@@ -656,7 +661,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
                 className={`stats-achievement ${isUnlocked ? 'unlocked' : ''}`}
               >
                 <span className="stats-achievement-icon">
-                  {isUnlocked ? <Check size={16} /> : <Award size={16} />}
+                  <RpgArtwork name={ACHIEVEMENT_ART[achievement.id] ?? 'badgeShield'} size={29} />
                 </span>
                 <div className="stats-achievement-copy">
                   <strong>{achievement.title}</strong>

@@ -1,19 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Award,
   Check,
-  Coins,
-  Flame,
-  History,
   RotateCcw,
-  Settings,
-  Sparkles,
   User,
   X,
 } from 'lucide-react';
 import { getOwnedFurnitureIds } from '../engine/roomEngine';
 import { AvatarIdentity, AvatarProgress, PointTransaction, UserProfile } from '../types/elucchi';
+import { RpgArtwork } from './RpgArtwork';
 
 type LedgerFilter = 'all' | 'rewards' | 'purchases';
 
@@ -95,7 +90,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div className="modal-card settings-modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 id="settings-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Settings size={20} color="var(--wood-main)" />
+            <RpgArtwork name="settings" size={26} />
             Adventurer Settings
           </h3>
           <button
@@ -147,7 +142,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* B. Appearance & Companion */}
         <section className="settings-section" aria-label="Appearance and companion">
           <div className="card-kicker" style={{ marginBottom: 8 }}>
-            <Sparkles size={13} />
+            <RpgArtwork name="brandSymbol" size={20} />
             Appearance &amp; Companion
           </div>
 
@@ -183,7 +178,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* C. Data & Progress + Transaction History */}
         <section className="settings-section" aria-label="Data and progress">
           <div className="card-kicker" style={{ marginBottom: 8 }}>
-            <Coins size={13} />
+            <RpgArtwork name="points" size={20} />
             Data &amp; Progress
           </div>
 
@@ -200,7 +195,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div className="settings-stat-mini">
               <span>
-                <Flame size={11} /> Streak / Best
+                <RpgArtwork name="streak" size={18} /> Streak / Best
               </span>
               <strong>
                 {progress.currentStreak}d / {progress.bestStreak}d
@@ -208,7 +203,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div className="settings-stat-mini">
               <span>
-                <Award size={11} /> Quests / Decor
+                <RpgArtwork name="achievementMedal" size={18} /> Quests / Decor
               </span>
               <strong>
                 {totalCompleted} / {ownedFurnitureCount}
@@ -218,7 +213,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="settings-ledger-header">
             <div className="card-kicker">
-              <History size={13} />
+              <RpgArtwork name="questScroll" size={20} />
               Transaction History ({filteredTransactions.length})
             </div>
             <div className="settings-ledger-tabs" role="tablist" aria-label="Filter transactions">

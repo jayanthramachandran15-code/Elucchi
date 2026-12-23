@@ -4,6 +4,7 @@ import { TaskDraft, validateTaskDraft } from '../engine/taskManagement';
 import { gradeTask } from '../engine/taskGrading';
 import { formatLocalDate } from '../engine/habitEngine';
 import { HabitTask } from '../types/elucchi';
+import { RpgArtwork } from './RpgArtwork';
 
 interface TaskEditorModalProps {
   task: HabitTask | null;
@@ -73,7 +74,7 @@ export function TaskEditorModal({ task, initialDate, onSave, onClose }: TaskEdit
           </label>
 
           <label className="form-field">
-            <span>Estimated duration <small>(optional, minutes)</small></span>
+            <span><RpgArtwork name="duration" size={18} /> Estimated duration <small>(optional, minutes)</small></span>
             <input className="parchment-input" type="number" min="1" max="1440" step="5" inputMode="numeric" value={durationText} onChange={(event) => setDurationText(event.target.value)} placeholder="e.g. 20" />
           </label>
           <p className="task-reward-note" aria-live="polite">

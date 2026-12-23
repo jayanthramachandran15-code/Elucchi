@@ -1,6 +1,7 @@
 import React from 'react';
-import { CalendarClock, Check, Pencil, Repeat, Sparkles, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { HabitTask } from '../types/elucchi';
+import { RpgArtwork } from './RpgArtwork';
 
 interface TaskItemCardProps {
   task: HabitTask;
@@ -62,7 +63,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
     >
       {showCelebration && (
         <div className="floating-reward" aria-hidden="true">
-          <Sparkles size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: '-2px' }} />
+          <RpgArtwork name="achievementStar" size={18} />
           +{celebratedPoints} pts!
         </div>
       )}
@@ -78,7 +79,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
         onClick={() => onToggle(task.id)}
       >
         <span className={`quest-seal-btn ${isCompleted ? 'checked' : ''}`} aria-hidden="true">
-          <Check size={16} strokeWidth={3} />
+          <RpgArtwork name={isCompleted ? 'undo' : 'complete'} size={27} />
         </span>
       </button>
 
@@ -94,7 +95,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
             }
           >
             <span className="fantasy-coin-dot" aria-hidden="true">
-              ★
+              <RpgArtwork name="points" size={19} />
             </span>
             <span>
               {isCompleted
@@ -116,7 +117,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
           </span>
 
           <span className="schedule-badge">
-            {task.schedule.type === 'recurring' ? <Repeat size={11} /> : <CalendarClock size={11} />}
+            <RpgArtwork name={task.schedule.type === 'recurring' ? 'calendarDaily' : 'calendar'} size={17} />
             {getScheduleLabel(task)}
           </span>
 

@@ -4,6 +4,7 @@ import { AVATAR_IDENTITIES, getAvatarById } from '../data/avatars';
 import { createEmptyAvatarProgress } from '../engine/habitEngine';
 import { AvatarProgress } from '../types/elucchi';
 import { AvatarPlaceholder } from './AvatarPlaceholder';
+import { RpgArtwork } from './RpgArtwork';
 
 interface AvatarSelectionScreenProps {
   activeAvatarId: string;
@@ -24,6 +25,7 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
   return (
     <section className="avatar-select-page" aria-label="Choose your companion">
       <div className="parchment-card avatar-select-intro">
+        <RpgArtwork name="brand" className="avatar-onboarding-logo" alt="Elucchi" />
         <div className="card-kicker">
           <Sparkles size={14} color="var(--forest-green)" />
           Companion Sanctuary

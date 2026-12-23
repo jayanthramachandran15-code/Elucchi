@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Coins, Settings, Sparkles } from 'lucide-react';
 import {
   shouldTriggerStreakBrokenReaction,
   useCompanionController,
@@ -14,6 +13,7 @@ import { StreakModal } from './components/StreakModal';
 import { TaskChecklist } from './components/TaskChecklist';
 import { AvatarSelectionScreen } from './components/AvatarSelectionScreen';
 import { WoodenBottomNav } from './components/WoodenBottomNav';
+import { RpgArtwork } from './components/RpgArtwork';
 import { WoodlandBackdrop } from './components/WoodlandBackdrop';
 import { getAvatarById } from './data/avatars';
 import {
@@ -325,11 +325,8 @@ export function App() {
       <header className="mobile-top-bar">
         <div className="mobile-top-bar-inner">
           <div className="brand-mark">
-            <div className="brand-seal" aria-hidden="true">
-              <Sparkles size={17} />
-            </div>
-            <div>
-              <div className="brand-title">Elucchi</div>
+            <div className="brand-identity-stack">
+              <RpgArtwork name="brand" className="brand-primary-logo" alt="Elucchi" />
               <div className="brand-subtitle">{appState.profile.name}&apos;s Cozy World</div>
             </div>
           </div>
@@ -342,7 +339,7 @@ export function App() {
               aria-label={`Points balance: ${activeProgress.pointsBalance}. Open Shop`}
             >
               <span className="points-coin-icon" aria-hidden="true">
-                <Coins size={13} />
+                <RpgArtwork name="points" size={21} />
               </span>
               <span>{activeProgress.pointsBalance}</span>
               <span className="points-shop-tag">Shop</span>
@@ -355,7 +352,7 @@ export function App() {
               aria-label="Open settings"
               title="Settings"
             >
-              <Settings size={19} />
+              <RpgArtwork name="settings" size={25} />
             </button>
           </div>
         </div>
@@ -363,6 +360,7 @@ export function App() {
 
       {isOffline && (
         <div className="offline-status-banner" role="status" aria-live="polite">
+          <RpgArtwork name="offline" size={22} />
           You&apos;re offline. Saved quests and progress are available on this device.
         </div>
       )}

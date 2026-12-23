@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Circle, Coins, MoveLeft, MoveRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Circle, MoveLeft, MoveRight, Pencil, Trash2 } from 'lucide-react';
 import { formatLocalDate, parseLocalDate } from '../engine/habitEngine';
 import {
   createCalendarViewState,
@@ -12,6 +12,7 @@ import {
   selectCalendarDate,
 } from '../engine/calendarEngine';
 import { AvatarProgress, EconomyConfig, HabitTask, TaskScheduleVersion } from '../types/elucchi';
+import { RpgArtwork } from './RpgArtwork';
 
 interface CalendarScreenProps {
   tasks: HabitTask[];
@@ -49,7 +50,7 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
     <section className="parchment-card calendar-screen" aria-label="Quest Calendar">
       <header className="calendar-heading">
         <div className="calendar-title-wrap">
-          <span className="calendar-icon"><CalendarDays size={19} /></span>
+          <span className="calendar-icon"><RpgArtwork name="calendar" size={27} /></span>
           <div>
             <h1>Quest Calendar</h1>
             <p>Browse scheduled quests and their saved progress.</p>
@@ -102,11 +103,11 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
             <h2 id="calendar-selected-day">{selectedLabel}</h2>
             <p>{summary.completedCount} of {summary.tasks.length} quests complete</p>
           </div>
-          <div className="calendar-day-heading-actions"><span className="calendar-earned"><Coins size={15} /> {summary.earnedPoints} pts</span>
-            <button type="button" className="wood-button wood-button-sm calendar-add-task" onClick={() => onCreateTask(selectedDate)}><Plus size={15} /> Add quest</button></div>
+          <div className="calendar-day-heading-actions"><span className="calendar-earned"><RpgArtwork name="points" size={20} /> {summary.earnedPoints} pts</span>
+            <button type="button" className="wood-button wood-button-sm calendar-add-task" onClick={() => onCreateTask(selectedDate)}><RpgArtwork name="addQuest" size={20} /> Add quest</button></div>
         </div>
         {summary.tasks.length === 0 ? (
-          <p className="calendar-empty">No quests are scheduled for this day. Add a quest to begin your calendar.</p>
+          <div className="calendar-empty"><RpgArtwork name="questBoard" size={62} /><p>No quests are scheduled for this day. Add a quest to begin your calendar.</p></div>
         ) : (
           <ul className="calendar-task-list">
             {summary.tasks.map((task) => {

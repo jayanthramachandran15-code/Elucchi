@@ -1,10 +1,11 @@
 import React from 'react';
-import { Shield, Trees } from 'lucide-react';
+import { Trees } from 'lucide-react';
 import woodlandClearingImg from '../assests/environment/woodland-clearing.webp';
 import { CompanionEmotion } from '../companion/companionStates';
 import { AvatarIdentity, AvatarProgress, UserProfile } from '../types/elucchi';
 import { CompanionCharacter } from './CompanionCharacter';
 import { CompanionDialogue } from './CompanionDialogue';
+import { RpgArtwork } from './RpgArtwork';
 
 interface CompanionStageProps {
   profile: UserProfile;
@@ -65,7 +66,7 @@ export const CompanionStage: React.FC<CompanionStageProps> = ({
           </span>
 
           <span className="level-seal" title="Character level placeholder">
-            <Shield size={11} />
+            <RpgArtwork name="experience" size={20} />
             Lv. {progress.levelPlaceholder}
           </span>
         </div>
