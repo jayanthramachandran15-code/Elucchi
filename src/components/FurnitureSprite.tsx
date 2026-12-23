@@ -7,6 +7,14 @@ import lanternCabinetImg from '../assests/world/cottage-modular/decor-lantern-ca
 import floorLampImg from '../assests/world/cottage-modular/decor-floor-lamp.png';
 import bookshelfImg from '../assests/world/cottage-modular/furniture-woodland-bookcase.png';
 import leafBannerImg from '../assests/world/cottage-modular/architecture-wall-leaf-banner.png';
+import mossyCotImg from '../assests/world/cottage-furniture/bed-mossy-cot.png';
+import starlightCanopyImg from '../assests/world/cottage-furniture/bed-starlight-canopy.png';
+import acornTableImg from '../assests/world/cottage-furniture/table-acorn-desk.png';
+import toadstoolStoolImg from '../assests/world/cottage-furniture/chair-toadstool-stool.png';
+import readingArmchairImg from '../assests/world/cottage-furniture/chair-reading-armchair.png';
+import owlWreathImg from '../assests/world/cottage-furniture/wall-owl-wreath.png';
+import crystalTerrariumImg from '../assests/world/cottage-furniture/magic-crystal-terrarium.png';
+import starGlobeImg from '../assests/world/cottage-furniture/magic-star-globe.png';
 
 interface FurnitureArtworkProps {
   itemId: string;
@@ -18,6 +26,8 @@ const ILLUSTRATED_FURNITURE: Partial<Record<string, {
   y: number;
   width: number;
   height: number;
+  previewViewBox?: string;
+  useBakedShadow?: boolean;
 }>> = {
   'shelf-woodland-tomes': { image: bookshelfImg, x: -20, y: -61, width: 40, height: 62 },
   'rug-meadow-weave': { image: rugMeadowImg, x: -32, y: -16, width: 64, height: 28 },
@@ -27,10 +37,84 @@ const ILLUSTRATED_FURNITURE: Partial<Record<string, {
   'lamp-amber-lantern': { image: lanternCabinetImg, x: -17, y: -57, width: 34, height: 58 },
   'lamp-firefly-lamp': { image: floorLampImg, x: -17, y: -57, width: 34, height: 58 },
   'wall-leaf-tapestry': { image: leafBannerImg, x: -17, y: -52, width: 34, height: 52 },
+  // New transparent painterly assets. Floor items use a bottom-center contact
+  // point; the wreath is centered on its wall attachment point.
+  'bed-mossy-cot': {
+    image: mossyCotImg,
+    x: -51,
+    y: -76.5,
+    width: 102,
+    height: 76.5,
+    previewViewBox: '-35 -82 70 88',
+    useBakedShadow: true,
+  },
+  'bed-starlight-canopy': {
+    image: starlightCanopyImg,
+    x: -52.5,
+    y: -84,
+    width: 105,
+    height: 84,
+    previewViewBox: '-36 -90 72 96',
+    useBakedShadow: true,
+  },
+  'table-acorn-desk': {
+    image: acornTableImg,
+    x: -36,
+    y: -63,
+    width: 72,
+    height: 63,
+    previewViewBox: '-30 -69 60 76',
+    useBakedShadow: true,
+  },
+  'chair-toadstool-stool': {
+    image: toadstoolStoolImg,
+    x: -19.7,
+    y: -46,
+    width: 39.4,
+    height: 46,
+    previewViewBox: '-24 -48 48 52',
+    useBakedShadow: true,
+  },
+  'chair-reading-armchair': {
+    image: readingArmchairImg,
+    x: -25.4,
+    y: -58,
+    width: 50.8,
+    height: 58,
+    previewViewBox: '-30 -62 60 66',
+    useBakedShadow: true,
+  },
+  'wall-owl-wreath': {
+    image: owlWreathImg,
+    x: -22,
+    y: -22,
+    width: 44,
+    height: 44,
+    previewViewBox: '-25 -26 50 52',
+    useBakedShadow: true,
+  },
+  'magic-crystal-terrarium': {
+    image: crystalTerrariumImg,
+    x: -28,
+    y: -64,
+    width: 56,
+    height: 64,
+    previewViewBox: '-27 -69 54 75',
+    useBakedShadow: true,
+  },
+  'magic-star-globe': {
+    image: starGlobeImg,
+    x: -28,
+    y: -64,
+    width: 56,
+    height: 64,
+    previewViewBox: '-27 -69 54 75',
+    useBakedShadow: true,
+  },
 };
 
 /**
- * Isometric vector furniture artwork centered around (0, 0) floor contact point.
+ * Shared furniture artwork centered around (0, 0) floor contact point.
  * Shared by both IsometricRoomCanvas and Room Shop / Inventory previews.
  */
 export const FurnitureArtworkGroup: React.FC<FurnitureArtworkProps> = ({ itemId }) => {
@@ -40,7 +124,7 @@ export const FurnitureArtworkGroup: React.FC<FurnitureArtworkProps> = ({ itemId 
       <g
         className="furniture-artwork furniture-artwork-illustrated"
         transform="scale(1.12)"
-        style={{ filter: 'drop-shadow(0px 2px 2px rgba(41, 30, 18, 0.3))' }}
+        style={illustrated.useBakedShadow ? undefined : { filter: 'drop-shadow(0px 2px 2px rgba(41, 30, 18, 0.3))' }}
       >
         <image
           href={illustrated.image}
@@ -329,8 +413,9 @@ export const FurniturePreviewIcon: React.FC<{ itemId: string; size?: number }> =
   itemId,
   size = 68,
 }) => {
+  const previewViewBox = ILLUSTRATED_FURNITURE[itemId]?.previewViewBox ?? '-38 -64 76 80';
   return (
-    <svg width={size} height={size} viewBox="-38 -64 76 80" aria-hidden="true">
+    <svg width={size} height={size} viewBox={previewViewBox} aria-hidden="true">
       <FurnitureArtworkGroup itemId={itemId} />
     </svg>
   );

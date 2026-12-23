@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyAvatarProgress, getCompletionKey } from './habitEngine';
-import { getCalendarDaySummary, getMonthCalendarDates, isDateInMonth } from './calendarEngine';
+import {
+  createCalendarViewState,
+  getCalendarDaySummary,
+  getMonthCalendarDates,
+  isDateInMonth,
+  moveCalendarDisplayedMonth,
+  moveCalendarSelectedDate,
+  resetCalendarViewToToday,
+  selectCalendarDate,
+} from './calendarEngine';
 import { HabitTask } from '../types/elucchi';
 
 const tasks: HabitTask[] = [
@@ -10,6 +19,44 @@ const tasks: HabitTask[] = [
 ];
 
 describe('calendarEngine', () => {
+  it('keeps today and the selected date distinct and selects the clicked date', () => {
+    const initial = createCalendarViewState('2026-03-18');
+    expect(initial).toEqual({ selectedDate: '2026-03-18', displayedMonth: '2026-03-01' });
+
+    const selected = selectCalendarDate('2026-02-09');
+    expect(selected).toEqual({ selectedDate: '2026-02-09', displayedMonth: '2026-02-01' });
+    expect(initial.selectedDate).toBe('2026-03-18');
+  });
+
+  it('moves selected-day navigation across month, year, and leap-day boundaries', () => {
+    const yearEnd = createCalendarViewState('2026-12-31');
+    const newYear = moveCalendarSelectedDate(yearEnd, 1);
+    expect(newYear).toEqual({ selectedDate: '2027-01-01', displayedMonth: '2027-01-01' });
+    expect(moveCalendarSelectedDate(newYear, -1)).toEqual(yearEnd);
+
+    const leapDay = moveCalendarSelectedDate(createCalendarViewState('2024-02-28'), 1);
+    expect(leapDay.selectedDate).toBe('2024-02-29');
+    expect(moveCalendarSelectedDate(leapDay, 1).selectedDate).toBe('2024-03-01');
+  });
+
+  it('browses months without changing the selected day, including December to January', () => {
+    const selected = createCalendarViewState('2026-12-15');
+    const January = moveCalendarDisplayedMonth(selected, 1);
+    expect(January).toEqual({ selectedDate: '2026-12-15', displayedMonth: '2027-01-01' });
+    expect(moveCalendarDisplayedMonth(January, -1)).toEqual(selected);
+  });
+
+  it('selects future dates and Today resets both the selected day and displayed month', () => {
+    const future = selectCalendarDate('2026-05-22');
+    expect(future).toEqual({ selectedDate: '2026-05-22', displayedMonth: '2026-05-01' });
+    expect(resetCalendarViewToToday('2026-03-18')).toEqual({
+      selectedDate: '2026-03-18',
+      displayedMonth: '2026-03-01',
+    });
+    // A newly mounted Calendar, such as after refresh, starts on the actual current local date.
+    expect(createCalendarViewState('2026-03-19').selectedDate).toBe('2026-03-19');
+  });
+
   it('builds a stable six-week grid across month and year boundaries', () => {
     const dates = getMonthCalendarDates(new Date(2026, 0, 15, 12));
     expect(dates).toHaveLength(42);

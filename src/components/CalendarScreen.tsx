@@ -1,7 +1,16 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Circle, Coins, MoveLeft, MoveRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { formatLocalDate, parseLocalDate } from '../engine/habitEngine';
-import { getCalendarDaySummary, getMonthCalendarDates, isDateInMonth } from '../engine/calendarEngine';
+import {
+  createCalendarViewState,
+  getCalendarDaySummary,
+  getMonthCalendarDates,
+  isDateInMonth,
+  moveCalendarDisplayedMonth,
+  moveCalendarSelectedDate,
+  resetCalendarViewToToday,
+  selectCalendarDate,
+} from '../engine/calendarEngine';
 import { AvatarProgress, EconomyConfig, HabitTask, TaskScheduleVersion } from '../types/elucchi';
 
 interface CalendarScreenProps {
@@ -17,24 +26,12 @@ interface CalendarScreenProps {
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function addMonths(date: Date, amount: number): Date {
-  return new Date(date.getFullYear(), date.getMonth() + amount, 1, 12);
-}
-
-function shiftDate(dateStr: string, amount: number): string {
-  const date = parseLocalDate(dateStr);
-  date.setDate(date.getDate() + amount);
-  return formatLocalDate(date);
-}
-
 export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, onCreateTask, onEditTask, onDeleteTask, onToggleTask }: CalendarScreenProps) {
   const today = formatLocalDate();
-  const [selectedDate, setSelectedDate] = useState(today);
+  const [calendarView, setCalendarView] = useState(() => createCalendarViewState(today));
+  const { selectedDate } = calendarView;
   const selectedDateObject = useMemo(() => parseLocalDate(selectedDate), [selectedDate]);
-  const displayedMonth = useMemo(
-    () => new Date(selectedDateObject.getFullYear(), selectedDateObject.getMonth(), 1, 12),
-    [selectedDateObject],
-  );
+  const displayedMonth = useMemo(() => parseLocalDate(calendarView.displayedMonth), [calendarView.displayedMonth]);
   const monthDates = useMemo(() => getMonthCalendarDates(displayedMonth), [displayedMonth]);
   const summary = useMemo(
     () => getCalendarDaySummary(tasks, progress, selectedDate, taskScheduleHistory),
@@ -44,13 +41,6 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
   const selectedLabel = selectedDateObject.toLocaleDateString(undefined, {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
   });
-
-  const changeMonth = (amount: number) => {
-    const nextMonth = addMonths(displayedMonth, amount);
-    const day = Math.min(selectedDateObject.getDate(), new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate());
-    nextMonth.setDate(day);
-    setSelectedDate(formatLocalDate(nextMonth));
-  };
 
   return (
     <section className="parchment-card calendar-screen" aria-label="Quest Calendar">
@@ -62,13 +52,13 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
             <p>Browse scheduled quests and their saved progress.</p>
           </div>
         </div>
-        <button type="button" className="calendar-today-btn" onClick={() => setSelectedDate(today)}>Today</button>
+        <button type="button" className="calendar-today-btn" onClick={() => setCalendarView(resetCalendarViewToToday(today))}>Today</button>
       </header>
 
       <div className="calendar-month-controls">
-        <button type="button" className="icon-parchment-btn calendar-arrow" aria-label="Previous month" onClick={() => changeMonth(-1)}><ChevronLeft size={19} /></button>
+        <button type="button" className="icon-parchment-btn calendar-arrow" aria-label="Previous month" onClick={() => setCalendarView((state) => moveCalendarDisplayedMonth(state, -1))}><ChevronLeft size={19} /></button>
         <strong aria-live="polite">{monthName}</strong>
-        <button type="button" className="icon-parchment-btn calendar-arrow" aria-label="Next month" onClick={() => changeMonth(1)}><ChevronRight size={19} /></button>
+        <button type="button" className="icon-parchment-btn calendar-arrow" aria-label="Next month" onClick={() => setCalendarView((state) => moveCalendarDisplayedMonth(state, 1))}><ChevronRight size={19} /></button>
       </div>
 
       <div className="calendar-month-grid" role="grid" aria-label={monthName}>
@@ -89,7 +79,7 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
               aria-label={`${date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}, ${daySummary.completedCount} of ${daySummary.tasks.length} quests complete`}
               aria-pressed={isSelected}
               className={`calendar-day ${!inMonth ? 'outside-month' : ''} ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
-              onClick={() => setSelectedDate(dateStr)}
+              onClick={() => setCalendarView(selectCalendarDate(dateStr))}
             >
               <span>{date.getDate()}</span>
               {hasTasks && <span className={`calendar-day-marker ${allDone ? 'complete' : ''}`} aria-hidden="true" />}
@@ -99,8 +89,8 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
       </div>
 
       <div className="calendar-day-navigation" aria-label="Selected date navigation">
-        <button type="button" className="calendar-inline-nav" aria-label="Previous day" onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}><MoveLeft size={15} /> Previous day</button>
-        <button type="button" className="calendar-inline-nav" aria-label="Next day" onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}>Next day <MoveRight size={15} /></button>
+        <button type="button" className="calendar-inline-nav" aria-label="Previous day" onClick={() => setCalendarView((state) => moveCalendarSelectedDate(state, -1))}><MoveLeft size={15} /> Previous day</button>
+        <button type="button" className="calendar-inline-nav" aria-label="Next day" onClick={() => setCalendarView((state) => moveCalendarSelectedDate(state, 1))}>Next day <MoveRight size={15} /></button>
       </div>
 
       <section className="calendar-day-panel" aria-labelledby="calendar-selected-day">

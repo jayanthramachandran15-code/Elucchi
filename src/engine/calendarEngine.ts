@@ -1,5 +1,41 @@
 import { AvatarProgress, HabitTask, TaskScheduleVersion } from '../types/elucchi';
-import { getCompletionKey, getTasksForDate, parseLocalDate } from './habitEngine';
+import { addDays, formatLocalDate, getCompletionKey, getTasksForDate, parseLocalDate } from './habitEngine';
+
+export interface CalendarViewState {
+  /** The day whose schedule, completion state, and actions are being shown. */
+  selectedDate: string;
+  /** The first local calendar day of the month currently shown in the grid. */
+  displayedMonth: string;
+}
+
+function getMonthStart(dateStr: string): string {
+  const date = parseLocalDate(dateStr);
+  return formatLocalDate(new Date(date.getFullYear(), date.getMonth(), 1, 12));
+}
+
+export function createCalendarViewState(today: string): CalendarViewState {
+  return { selectedDate: today, displayedMonth: getMonthStart(today) };
+}
+
+/** Selecting a day intentionally synchronizes the month grid to that day. */
+export function selectCalendarDate(date: string): CalendarViewState {
+  return { selectedDate: date, displayedMonth: getMonthStart(date) };
+}
+
+export function moveCalendarSelectedDate(state: CalendarViewState, days: number): CalendarViewState {
+  return selectCalendarDate(addDays(state.selectedDate, days));
+}
+
+/** Month browsing changes the grid cursor only; selected-day details stay put. */
+export function moveCalendarDisplayedMonth(state: CalendarViewState, months: number): CalendarViewState {
+  const month = parseLocalDate(state.displayedMonth);
+  month.setMonth(month.getMonth() + months);
+  return { ...state, displayedMonth: getMonthStart(formatLocalDate(month)) };
+}
+
+export function resetCalendarViewToToday(today: string): CalendarViewState {
+  return createCalendarViewState(today);
+}
 
 /** Returns 42 local-calendar dates, beginning with the Sunday before the month. */
 export function getMonthCalendarDates(month: Date): string[] {
