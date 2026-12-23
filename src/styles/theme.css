@@ -507,9 +507,8 @@ h4 {
   filter:
     drop-shadow(0 2px 1px rgba(255, 246, 222, 0.28))
     drop-shadow(0 7px 8px rgba(41, 48, 34, 0.25));
-  transform: perspective(700px) rotateY(-2deg);
   transform-origin: center bottom;
-  transition: transform 260ms ease, filter 260ms ease;
+  transition: filter 260ms ease;
 }
 
 .clearing-art-img {
@@ -1635,10 +1634,6 @@ h4 {
   transform: scaleX(-1);
 }
 
-.companion-walking:not([data-companion-rig='bramble']) .companion-sprite-layer {
-  animation: companionWalkBob 0.32s ease-in-out infinite;
-}
-
 .companion-sprite-layer {
   position: relative;
   z-index: 2;
@@ -1815,6 +1810,89 @@ h4 {
 
 .companion-motion-proud .companion-sprite-layer {
   animation: companionProudLift 1.2s ease-in-out 2;
+}
+
+/* The shared rig keeps flattened source portraits still and animates safe layers around them. */
+.companion-rig-shell[data-companion-rig='flattened'] .companion-flat-portrait {
+  transform: none;
+  animation: none !important;
+  filter: drop-shadow(0 2px 1px rgba(255, 246, 222, 0.28)) drop-shadow(0 7px 8px rgba(41, 48, 34, 0.25));
+}
+
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='idle'] .companion-meadow-shadow,
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='sleeping'] .companion-meadow-shadow {
+  animation: companionShadowBreath 4.6s ease-in-out infinite;
+}
+
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='happy'] .companion-aura-layer,
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='task_completed'] .companion-aura-layer,
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='celebrating'] .companion-aura-layer,
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='task_streak'] .companion-aura-layer {
+  opacity: calc(0.45 + var(--companion-celebration-intensity, 0.7) * 0.3);
+  background: radial-gradient(ellipse, rgba(255, 225, 138, 0.62), transparent 72%);
+  animation: companionAuraPulse 0.9s ease-in-out 2;
+}
+
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='disappointed'] .companion-aura-layer {
+  opacity: calc(0.25 + var(--companion-reaction-intensity, 0.4) * 0.4);
+  background: radial-gradient(ellipse, rgba(169, 196, 157, 0.45), transparent 74%);
+}
+
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='listening'] .companion-aura-layer,
+.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='speaking'] .companion-aura-layer {
+  opacity: 0.45;
+  background: radial-gradient(ellipse, rgba(210, 224, 185, 0.55), transparent 72%);
+}
+
+.companion-speaking-motes {
+  position: absolute;
+  z-index: 5;
+  top: 8%;
+  right: -5px;
+  display: flex;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.companion-speaking-motes i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff0b2;
+  box-shadow: 0 0 5px rgba(249, 207, 106, 0.8);
+  animation: companionTalkMote 0.7s ease-in-out infinite alternate;
+}
+
+.companion-speaking-motes i:nth-child(2) { animation-delay: 0.16s; }
+.companion-speaking-motes i:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes companionShadowBreath {
+  0%, 100% { opacity: 0.42; transform: scaleX(0.94); }
+  50% { opacity: 0.62; transform: scaleX(calc(0.94 + var(--companion-idle-intensity, 0.7) * 0.1)); }
+}
+
+@keyframes companionAuraPulse {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes companionTalkMote {
+  from { opacity: 0.35; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-rig-shell .companion-flat-portrait,
+  .companion-rig-shell .companion-speaking-motes,
+  .companion-rig-shell .companion-speaking-motes i,
+  .companion-rig-shell[data-companion-rig='flattened'] .companion-meadow-shadow,
+  .companion-rig-shell[data-companion-rig='flattened'] .companion-aura-layer,
+  .sparkle-mote,
+  .sparkle-dot,
+  .sleep-z {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Companion Dialogue Bubble */
