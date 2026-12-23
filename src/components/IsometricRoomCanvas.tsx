@@ -26,6 +26,7 @@ interface IsometricRoomCanvasProps {
   onSelectPlacedItem: (instanceId: string) => void;
   onSelectSlot: (surface: PlacementSurface, col: number, row: number) => void;
   onTapCompanion: () => void;
+  onEnterArrange: () => void;
   onEnterCottage: () => void;
   onExitCottage: () => void;
 }
@@ -44,6 +45,7 @@ export const IsometricRoomCanvas: React.FC<IsometricRoomCanvasProps> = ({
   onSelectPlacedItem,
   onSelectSlot,
   onTapCompanion,
+  onEnterArrange,
   onEnterCottage,
   onExitCottage,
 }) => {
@@ -62,6 +64,7 @@ export const IsometricRoomCanvas: React.FC<IsometricRoomCanvasProps> = ({
         onSelectPlacedItem={onSelectPlacedItem}
         onSelectSlot={onSelectSlot}
         onTapCompanion={onTapCompanion}
+        onEnterArrange={onEnterArrange}
         onExitCottage={onExitCottage}
       />
     );
@@ -75,6 +78,7 @@ export const IsometricRoomCanvas: React.FC<IsometricRoomCanvasProps> = ({
       isSpeaking={isSpeaking}
       gentleAnimationsEnabled={gentleAnimationsEnabled}
       onTapCompanion={onTapCompanion}
+      onEnterArrange={onEnterArrange}
       onEnterCottage={onEnterCottage}
     />
   );

@@ -1,6 +1,6 @@
 import builderImg from '../assests/avatars/builder.png';
+import bramblePortraitImg from '../assests/avatars/bramble/portrait.png';
 import dreamerImg from '../assests/avatars/transparent/dreamer.png';
-import explorerImg from '../assests/avatars/explorer.png';
 import guardianImg from '../assests/avatars/guardian.png';
 import harmonizerImg from '../assests/avatars/harmonizer.png';
 import sparkImg from '../assests/avatars/spark.png';
@@ -26,7 +26,7 @@ export const AVATAR_IDENTITIES: AvatarIdentity[] = [
       'Curious and light-footed, always ready to turn a small daily habit into a new woodland trail.',
     environmentName: 'Sunlit Forest Clearing',
     environmentTheme: 'woodland-cottage',
-    illustrationPath: explorerImg,
+    illustrationPath: bramblePortraitImg,
     environmentIllustrationPath: null,
     placeholderMotif: 'compass-leaf',
     accentColor: '#DF957B',

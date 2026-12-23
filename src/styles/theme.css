@@ -2486,6 +2486,236 @@ h4 {
   }
 }
 
+/* Source-aligned Bramble puppet. Transforms are small so the painted portrait
+   keeps its original proportions and the independently cut joints stay hidden. */
+.bramble-rig image {
+  image-rendering: auto;
+}
+
+.bramble-rig .rig-body,
+.bramble-rig .rig-tail,
+.bramble-rig .rig-head,
+.bramble-rig .rig-upper-arm-r,
+.bramble-rig .rig-upper-arm-l,
+.bramble-rig .rig-leg-r,
+.bramble-rig .rig-leg-l,
+.bramble-rig .rig-ear-r,
+.bramble-rig .rig-ear-l,
+.bramble-rig .rig-eyes,
+.bramble-rig .rig-mouth {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bramble-rig .rig-state-idle .rig-body,
+.rig-state-idle .rig-body {
+  animation: bramblePainterlyBreath 4.7s ease-in-out infinite;
+}
+.rig-state-idle .rig-head {
+  animation: brambleHeadDrift 7.5s ease-in-out infinite;
+}
+.rig-state-idle .rig-tail {
+  animation: brambleTailSway 4.2s ease-in-out infinite;
+}
+.rig-state-idle .rig-ear-r {
+  animation: brambleEarFlick 8s ease-in-out infinite;
+}
+.rig-state-idle .rig-ear-l {
+  animation: brambleEarFlick 9.5s ease-in-out infinite reverse;
+}
+
+.bramble-rig[data-blink='true'] .rig-eyes {
+  transform: scaleY(0.06);
+  transition-duration: 80ms;
+}
+.bramble-rig .rig-pupil-left,
+.bramble-rig .rig-pupil-right {
+  pointer-events: none;
+}
+.bramble-rig .rig-mouth-neutral { display: block; }
+.bramble-rig .rig-mouth-open,
+.bramble-rig .rig-mouth-sad { display: none; }
+.bramble-rig[data-mouth='speaking-open'] .rig-mouth-neutral,
+.bramble-rig[data-mouth='speaking-mid'] .rig-mouth-neutral,
+.bramble-rig[data-mouth='happy'] .rig-mouth-neutral,
+.bramble-rig[data-mouth='sad'] .rig-mouth-neutral { display: none; }
+.bramble-rig[data-mouth='speaking-open'] .rig-mouth-open,
+.bramble-rig[data-mouth='speaking-mid'] .rig-mouth-open,
+.bramble-rig[data-mouth='happy'] .rig-mouth-open { display: block; }
+.bramble-rig[data-mouth='sad'] .rig-mouth-sad { display: block; }
+.bramble-rig[data-mouth='speaking-mid'] .rig-mouth { transform: scaleY(.94); }
+.bramble-rig[data-mouth='happy'] .rig-mouth { transform: scaleY(1.04); }
+
+.bramble-rig.rig-walking .rig-body {
+  animation: brambleWalkBody 460ms ease-in-out infinite;
+}
+.bramble-rig.rig-walking .rig-leg-r {
+  animation: brambleWalkLeg 460ms ease-in-out infinite;
+}
+.bramble-rig.rig-walking .rig-leg-l {
+  animation: brambleWalkLeg 460ms ease-in-out infinite reverse;
+}
+.bramble-rig.rig-walking .rig-upper-arm-r {
+  animation: brambleWalkArm 460ms ease-in-out infinite;
+}
+.bramble-rig.rig-walking .rig-upper-arm-l {
+  animation: brambleWalkArm 460ms ease-in-out infinite reverse;
+}
+.bramble-rig.rig-walking .rig-tail {
+  animation: brambleTailSway 700ms ease-in-out infinite;
+}
+
+.rig-state-speaking .rig-head,
+.rig-state-listening .rig-head {
+  animation: brambleSpeakNod 900ms ease-in-out infinite;
+}
+.rig-state-speaking .rig-upper-arm-l {
+  animation: brambleSmallGesture 950ms ease-in-out infinite;
+}
+.rig-state-speaking .rig-upper-arm-r {
+  animation: brambleSmallGesture 1050ms ease-in-out infinite reverse;
+}
+.rig-state-listening .rig-upper-arm-r,
+.rig-state-listening .rig-upper-arm-l,
+.rig-state-disappointed .rig-upper-arm-l {
+  transform: rotate(-2deg);
+}
+.rig-state-happy .rig-upper-arm-r,
+.rig-state-happy .rig-upper-arm-l,
+.rig-state-task_streak .rig-upper-arm-r,
+.rig-state-task_streak .rig-upper-arm-l {
+  transform: rotate(3deg);
+}
+.rig-state-speaking .rig-tail,
+.rig-state-listening .rig-tail,
+.rig-state-disappointed .rig-tail {
+  animation: brambleTailSway 3.8s ease-in-out infinite;
+}
+.rig-state-sleeping .rig-head {
+  transform: rotate(1deg) translateY(3px);
+}
+.rig-state-sleeping .rig-ear-r {
+  transform: rotate(-5deg);
+}
+.rig-state-sleeping .rig-ear-l {
+  transform: rotate(5deg);
+}
+.rig-state-task_completed .rig-upper-arm-r,
+.rig-state-celebrating .rig-upper-arm-r {
+  animation: brambleCheerArm 650ms ease-in-out 3;
+}
+.rig-state-task_completed .rig-upper-arm-l,
+.rig-state-celebrating .rig-upper-arm-l {
+  animation: brambleCheerArm 650ms ease-in-out 3 reverse;
+}
+.rig-state-task_completed .rig-tail,
+.rig-state-celebrating .rig-tail,
+.rig-state-happy .rig-tail,
+.rig-state-task_streak .rig-tail {
+  animation: brambleHappyTail 520ms ease-in-out 5;
+}
+.rig-state-task_completed .rig-head,
+.rig-state-celebrating .rig-head,
+.rig-state-happy .rig-head {
+  transform: rotate(-2deg) translateY(-3px);
+}
+.rig-state-task_completed .rig-body,
+.rig-state-celebrating .rig-body,
+.rig-state-happy .rig-body {
+  animation: brambleHappyBreath 780ms ease-in-out 2;
+}
+.rig-state-disappointed .rig-head {
+  transform: rotate(-2deg) translateY(4px);
+}
+.rig-state-disappointed .rig-ear-r {
+  transform: rotate(-5deg) translateY(3px);
+}
+.rig-state-disappointed .rig-ear-l {
+  transform: rotate(5deg) translateY(3px);
+}
+.rig-state-sleeping .rig-body {
+  animation: bramblePainterlyBreath 5.8s ease-in-out infinite;
+}
+
+.bramble-rig.rig-static,
+.bramble-rig.rig-static *,
+.bramble-rig.rig-static *::before,
+.bramble-rig.rig-static *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes bramblePainterlyBreath {
+  0%,
+  100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.006) translateY(-1px); }
+}
+@keyframes brambleHeadDrift {
+  0%,
+  100% { transform: rotate(0); }
+  50% { transform: rotate(-1.1deg) translateY(-1px); }
+}
+@keyframes brambleTailSway {
+  0%,
+  100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+@keyframes brambleEarFlick {
+  0%,
+  90%,
+  100% { transform: rotate(0); }
+  94% { transform: rotate(-3deg); }
+}
+@keyframes brambleWalkBody {
+  0%,
+  100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes brambleWalkLeg {
+  0%,
+  100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes brambleWalkArm {
+  0%,
+  100% { transform: rotate(2deg); }
+  50% { transform: rotate(-3deg); }
+}
+@keyframes brambleSpeakNod {
+  0%,
+  100% { transform: rotate(0); }
+  50% { transform: rotate(-1.4deg) translateY(-1px); }
+}
+@keyframes brambleSmallGesture {
+  0%,
+  100% { transform: rotate(0); }
+  50% { transform: rotate(-2deg); }
+}
+@keyframes brambleCheerArm {
+  0%,
+  100% { transform: rotate(0); }
+  50% { transform: rotate(-5deg); }
+}
+@keyframes brambleHappyTail {
+  0%,
+  100% { transform: rotate(-2deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes brambleHappyBreath {
+  0%,
+  100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3px) scaleY(1.008); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bramble-rig,
+  .bramble-rig * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .world-sunbeams-overlay {
   position: absolute;
   inset: 0;
@@ -2614,6 +2844,27 @@ h4 {
   font-size: 0.78rem;
   font-weight: 800;
   box-shadow: 0 4px 12px rgba(30, 46, 32, 0.36);
+}
+
+.cottage-arrange-entry {
+  position: absolute;
+  z-index: 13;
+  top: 12px;
+  right: 12px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid rgba(245, 234, 206, .9);
+  border-radius: 999px;
+  color: #fff8e6;
+  background: linear-gradient(160deg, rgba(116, 77, 44, .96), rgba(80, 52, 34, .98));
+  box-shadow: 0 4px 12px rgba(30, 46, 32, .34);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .cottage-arrange-entry { top: 62px; right: 10px; min-height: 40px; }
 }
 
 .world-viewport-shell .world-play-area.cottage-world-stage {
@@ -3335,8 +3586,8 @@ h4 {
 }
 
 .shop-item-preview {
-  width: 64px;
-  height: 64px;
+  width: 78px;
+  height: 78px;
   flex-shrink: 0;
   border-radius: 14px;
   background: radial-gradient(circle, #fffcf4 0%, #efe1c4 100%);

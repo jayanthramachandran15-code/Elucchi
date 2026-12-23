@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import cottageInteriorImg from '../../assests/world/cottage-interior-storybook.png';
 import { CompanionEmotion } from '../../companion/companionStates';
 import { getFurnitureById } from '../../data/roomCatalog';
+import { findCottageInteractionPath, findCottagePath, getBlockedCottageCells, CottageNavCell } from '../../engine/cottageNavigation';
 import {
   COMPANION_HOME_TILE,
   ROOM_GRID_SIZE,
@@ -19,6 +19,7 @@ import { CompanionCharacter } from '../CompanionCharacter';
 import { CompanionDialogue } from '../CompanionDialogue';
 import { FurnitureArtworkGroup } from '../FurnitureSprite';
 import { WorldCameraControls } from './WorldCameraControls';
+import { COTTAGE_ARCHITECTURE_LAYERS, COTTAGE_FLOOR_CORNERS } from './cottageArchitecture';
 
 interface RoomGeometry {
   svgWidth: number;
@@ -52,15 +53,9 @@ interface DragGesture {
 const ROOM_GEOMETRY: RoomGeometry = {
   svgWidth: 1536,
   svgHeight: 1024,
-  // Calibrated to the four visible floor corners in the approved illustration:
-  // back, right, front, left. Bilinear interpolation follows the slight hand-painted
-  // perspective asymmetry while retaining the existing 4x4 saved tile coordinates.
-  floorCorners: [
-    { x: 770, y: 390 },
-    { x: 1518, y: 682 },
-    { x: 770, y: 1004 },
-    { x: 16, y: 608 },
-  ],
+  // Measured from the extracted floor cutout, ordered back, right, front, left.
+  // Existing stored tile coordinates continue to use the same 4 × 4 grid.
+  floorCorners: [...COTTAGE_FLOOR_CORNERS],
   wallHeight: 360,
   itemScale: 1.85,
   characterWidth: 112,
@@ -132,6 +127,7 @@ interface CottageInteriorCanvasProps {
   onSelectPlacedItem: (instanceId: string) => void;
   onSelectSlot: (surface: PlacementSurface, col: number, row: number) => void;
   onTapCompanion: () => void;
+  onEnterArrange: () => void;
   onExitCottage: () => void;
 }
 
@@ -148,6 +144,7 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
   onSelectPlacedItem,
   onSelectSlot,
   onTapCompanion,
+  onEnterArrange,
   onExitCottage,
 }) => {
   const geometry = ROOM_GEOMETRY;
@@ -161,8 +158,13 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
   const cameraInitializedRef = useRef(false);
 
   const [zoomLimits, setZoomLimits] = useState({ canZoomIn: true, canZoomOut: true });
-  const [companionTile, setCompanionTile] = useState(COMPANION_HOME_TILE);
+  // Fine-grid coordinates; old furniture placements remain in their saved 4×4 slot schema.
+  const [companionTile, setCompanionTile] = useState<CottageNavCell>({
+    col: COMPANION_HOME_TILE.col * 4 + 2,
+    row: COMPANION_HOME_TILE.row * 4 + 2,
+  });
   const [isCompanionWalking, setIsCompanionWalking] = useState(false);
+  const [facingLeft, setFacingLeft] = useState(false);
   const [roomDialogue, setRoomDialogue] = useState<string | null>(null);
   const [showCompanionDialogue, setShowCompanionDialogue] = useState(false);
   const walkTimerRef = useRef<number | null>(null);
@@ -224,10 +226,12 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
   const getDefaultCamera = useCallback(
     (width: number, height: number): RoomCamera => {
       const isPhone = width < 768;
-      const fitScale = Math.min(width / SVG_W, height / SVG_H, ROOM_CAMERA_MAX_SCALE);
+      // The new foundation fills its canvas. Fit its complete silhouette first,
+      // then give portrait screens a modest zoom that remains pannable.
+      const fitScale = Math.min(width / (SVG_W * 0.94), height / (SVG_H * 0.92), ROOM_CAMERA_MAX_SCALE);
       const scale = Math.min(
         ROOM_CAMERA_MAX_SCALE,
-        fitScale * (isPhone ? 1.32 : 1),
+        isPhone ? Math.max(fitScale * 1.7, 0.48) : fitScale,
       );
       return {
         x: width / 2 - (SVG_W / 2) * scale,
@@ -351,21 +355,43 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
     }
   };
 
-  const companionPosition = tileCenterIso(companionTile.col, companionTile.row, geometry);
-  const faceLeft =
-    companionTile.col - companionTile.row <
-    COMPANION_HOME_TILE.col - COMPANION_HOME_TILE.row;
+  const fineTileCenterIso = (cell: CottageNavCell) =>
+    tileToIso((cell.col + 0.5) / 4, (cell.row + 0.5) / 4, geometry);
+  const companionPosition = fineTileCenterIso(companionTile);
+
+  const walkToCell = (target: CottageNavCell, onArrive?: () => void) => {
+    if (isEditing || Date.now() < suppressClickUntilRef.current) return false;
+    const path = findCottagePath(companionTile, target, getBlockedCottageCells(placements));
+    if (path === null) return false;
+    if (walkTimerRef.current !== null) window.clearTimeout(walkTimerRef.current);
+    if (path.length === 0) {
+      onArrive?.();
+      return true;
+    }
+    setIsCompanionWalking(true);
+    let index = 0;
+    const advance = () => {
+      const next = path[index];
+      if (!next) {
+        setIsCompanionWalking(false);
+        walkTimerRef.current = null;
+        onArrive?.();
+        return;
+      }
+      const current = index === 0 ? companionTile : path[index - 1]!;
+      const fromIso = fineTileCenterIso(current);
+      const toIso = fineTileCenterIso(next);
+      setFacingLeft(toIso.x < fromIso.x);
+      setCompanionTile(next);
+      index += 1;
+      walkTimerRef.current = window.setTimeout(advance, 115);
+    };
+    advance();
+    return true;
+  };
 
   const moveCompanionTo = (col: number, row: number) => {
-    if (isEditing || Date.now() < suppressClickUntilRef.current) return;
-    const occupied = placements.some(
-      (placed) => placed.surface === 'floor' && placed.col === col && placed.row === row,
-    );
-    if (occupied || (companionTile.col === col && companionTile.row === row)) return;
-    setCompanionTile({ col, row });
-    setIsCompanionWalking(true);
-    if (walkTimerRef.current !== null) window.clearTimeout(walkTimerRef.current);
-    walkTimerRef.current = window.setTimeout(() => setIsCompanionWalking(false), 450);
+    walkToCell({ col, row });
   };
 
   const handleTapCompanion = () => {
@@ -387,36 +413,26 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
       onSelectPlacedItem(placed.instanceId);
       return;
     }
-    const objectPosition =
-      placed.surface === 'wall-left' || placed.surface === 'wall-right'
-        ? wallSlotIso(placed.surface, placed.col, geometry)
-        : tileCenterIso(placed.col, placed.row, geometry);
-    const openTiles = Array.from({ length: ROOM_GRID_SIZE })
-      .flatMap((_, col) =>
-        Array.from({ length: ROOM_GRID_SIZE }, (__, row) => ({ col, row })),
-      )
-      .filter(
-        ({ col, row }) =>
-          !placements.some(
-            (item) => item.surface === 'floor' && item.col === col && item.row === row,
-          ),
-      );
-    const nearestTile = openTiles.sort((a, b) => {
-      const pointA = tileCenterIso(a.col, a.row, geometry);
-      const pointB = tileCenterIso(b.col, b.row, geometry);
-      return (
-        Math.hypot(pointA.x - objectPosition.x, pointA.y - objectPosition.y) -
-        Math.hypot(pointB.x - objectPosition.x, pointB.y - objectPosition.y)
-      );
-    })[0];
-    if (nearestTile) moveCompanionTo(nearestTile.col, nearestTile.row);
     const itemName = getFurnitureById(placed.itemId)?.name ?? 'this cozy corner';
-    setRoomDialogue(
-      `I love my ${itemName.toLowerCase()}! It makes this cottage feel like home.`,
-    );
-    if (dialogueTimerRef.current !== null) window.clearTimeout(dialogueTimerRef.current);
-    dialogueTimerRef.current = window.setTimeout(() => setRoomDialogue(null), 3200);
-    onTapCompanion();
+    const approachPath = findCottageInteractionPath(companionTile, placed, placements);
+    if (approachPath === null) {
+      setRoomDialogue(`I can't reach the ${itemName.toLowerCase()} from here.`);
+      if (dialogueTimerRef.current !== null) window.clearTimeout(dialogueTimerRef.current);
+      dialogueTimerRef.current = window.setTimeout(() => setRoomDialogue(null), 2400);
+      return;
+    }
+    const target = approachPath.at(-1) ?? companionTile;
+    const objectPosition = placed.surface === 'wall-left' || placed.surface === 'wall-right'
+      ? wallSlotIso(placed.surface, placed.col, geometry)
+      : tileCenterIso(placed.col, placed.row, geometry);
+    setFacingLeft(fineTileCenterIso(target).x > objectPosition.x);
+    walkToCell(target, () => {
+      setFacingLeft(fineTileCenterIso(target).x > objectPosition.x);
+      setRoomDialogue(`I love my ${itemName.toLowerCase()}! It makes this cottage feel like home.`);
+      if (dialogueTimerRef.current !== null) window.clearTimeout(dialogueTimerRef.current);
+      dialogueTimerRef.current = window.setTimeout(() => setRoomDialogue(null), 3200);
+      onTapCompanion();
+    });
   };
 
   const rugItems = placements
@@ -509,26 +525,30 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
         role="group"
         aria-label={`${avatar.displayName}'s cozy isometric cottage interior`}
       >
-        {/* Permanent room architecture from the approved illustration.
-            Movable furniture, floor interaction, and Bramble render above it. */}
-        <image
-          href={cottageInteriorImg}
-          x="0"
-          y="0"
-          width={SVG_W}
-          height={SVG_H}
-          preserveAspectRatio="none"
-          pointerEvents="none"
-        />
+        {/* Independently positioned architecture cutouts from the approved sheet.
+            Furniture and Bramble are rendered in separate interactive layers below. */}
+        {COTTAGE_ARCHITECTURE_LAYERS.map((layer) => (
+          <image
+            key={layer.id}
+            href={layer.image}
+            x={layer.x}
+            y={layer.y}
+            width={layer.width}
+            height={layer.height}
+            transform={layer.transform}
+            preserveAspectRatio="none"
+            pointerEvents="none"
+          />
+        ))}
 
         {/* Walkable floor tiles */}
         {!isEditing &&
-          Array.from({ length: ROOM_GRID_SIZE }).flatMap((_, col) =>
-            Array.from({ length: ROOM_GRID_SIZE }).map((__, row) => {
-              const t0 = tileToIso(col, row, geometry);
-              const t1 = tileToIso(col + 1, row, geometry);
-              const t2 = tileToIso(col + 1, row + 1, geometry);
-              const t3 = tileToIso(col, row + 1, geometry);
+          Array.from({ length: 16 }).flatMap((_, col) =>
+            Array.from({ length: 16 }).map((__, row) => {
+              const t0 = tileToIso(col / 4, row / 4, geometry);
+              const t1 = tileToIso((col + 1) / 4, row / 4, geometry);
+              const t2 = tileToIso((col + 1) / 4, (row + 1) / 4, geometry);
+              const t3 = tileToIso(col / 4, (row + 1) / 4, geometry);
               return (
                 <polygon
                   key={`room-walk-${col}-${row}`}
@@ -694,7 +714,7 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
                 isSpeaking={isSpeaking}
                 gentleAnimationsEnabled={gentleAnimationsEnabled}
                 isWalking={isCompanionWalking}
-                facingLeft={faceLeft}
+                facingLeft={facingLeft}
                 width={geometry.characterWidth}
                 onTapCompanion={handleTapCompanion}
               />
@@ -718,6 +738,12 @@ export const CottageInteriorCanvas: React.FC<CottageInteriorCanvasProps> = ({
         canZoomIn={zoomLimits.canZoomIn}
         canZoomOut={zoomLimits.canZoomOut}
       />
+
+      {!isEditing && (
+        <button type="button" className="cottage-arrange-entry" onClick={onEnterArrange}>
+          Arrange Cottage
+        </button>
+      )}
 
       {showCompanionDialogue && (
         <div className="world-companion-dialogue-overlay">

@@ -50,6 +50,7 @@ interface OutdoorWorldCanvasProps {
   isSpeaking: boolean;
   gentleAnimationsEnabled: boolean;
   onTapCompanion: () => void;
+  onEnterArrange: () => void;
   onEnterCottage: () => void;
 }
 
@@ -60,6 +61,7 @@ export const OutdoorWorldCanvas: React.FC<OutdoorWorldCanvasProps> = ({
   isSpeaking,
   gentleAnimationsEnabled,
   onTapCompanion,
+  onEnterArrange,
   onEnterCottage,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -233,7 +235,7 @@ export const OutdoorWorldCanvas: React.FC<OutdoorWorldCanvasProps> = ({
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (
       (event.target as Element).closest(
-        '.world-camera-controls, .cottage-enter-hotspot',
+        '.world-camera-controls, .cottage-enter-hotspot, .cottage-arrange-entry',
       )
     ) {
       return;
@@ -481,6 +483,10 @@ export const OutdoorWorldCanvas: React.FC<OutdoorWorldCanvasProps> = ({
         canZoomIn={zoomLimits.canZoomIn}
         canZoomOut={zoomLimits.canZoomOut}
       />
+
+      <button type="button" className="cottage-arrange-entry" onClick={onEnterArrange}>
+        Arrange Cottage
+      </button>
 
       {showCompanionDialogue && (
         <div className="world-companion-dialogue-overlay">

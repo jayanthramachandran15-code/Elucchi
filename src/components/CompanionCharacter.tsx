@@ -28,7 +28,7 @@ export const CompanionCharacter: React.FC<CompanionCharacterProps> = ({
   width = 110,
   onTapCompanion,
 }) => {
-  const height = Math.round(width * 1.46);
+  const height = Math.round(width * (avatar.id === 'fox-ranger' ? 1.5 : 1.46));
   const stateMeta = COMPANION_STATE_META[emotion];
   const isBramble = avatar.id === 'fox-ranger';
   const dialogueLength = getCompanionDialogue(avatar.id, emotion, dialogueSeed).length;

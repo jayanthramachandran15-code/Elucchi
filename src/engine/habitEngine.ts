@@ -173,6 +173,7 @@ export function createEmptyAvatarProgress(avatarId: string): AvatarProgress {
     completionRecords: {},
     transactions: [],
     purchasedItemIds: [],
+    roomLayoutVersion: 2,
   };
 }
 

@@ -122,6 +122,24 @@ describe('local app storage', () => {
     expect(restored.avatarSelectionComplete).toBe(true);
   });
 
+  it('normalizes legacy room placements for the new architecture and preserves furniture identity', () => {
+    const now = new Date(2026, 11, 12, 10);
+    const state = createSampleState(now);
+    const progress = state.avatarProgressMap[state.selectedAvatarId];
+    progress.roomPlacements = [
+      { instanceId: 'legacy-bed', itemId: 'bed-mossy-cot', surface: 'floor', col: 0, row: 0 },
+    ];
+    delete progress.roomLayoutVersion;
+    saveAppState(state);
+
+    const restored = loadAppState(now).avatarProgressMap[state.selectedAvatarId];
+    expect(restored.roomPlacements?.[0]).toMatchObject({ instanceId: 'legacy-bed', itemId: 'bed-mossy-cot' });
+    expect(restored.roomPlacements?.[0]).not.toMatchObject({ col: 0, row: 0 });
+    expect(restored.roomLayoutVersion).toBe(2);
+    expect(JSON.parse(storage.getItem(STATE_KEY) ?? 'null').avatarProgressMap[state.selectedAvatarId].roomPlacements)
+      .toEqual(restored.roomPlacements);
+  });
+
   it('falls back to selection for an invalid ID while preserving saved progress', () => {
     const saved = createSampleState(new Date(2026, 11, 12, 10));
     saved.selectedAvatarId = 'removed-avatar';

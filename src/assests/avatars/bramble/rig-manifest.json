@@ -1,0 +1,31 @@
+{
+  "source": "portrait.png",
+  "originalCanvas": { "width": 1024, "height": 1536 },
+  "coordinateUnit": "source pixel",
+  "layers": [
+    { "file": "layers/torso-base.png", "name": "torso and clothing", "pivot": [520, 810], "parent": "root", "drawOrder": 20, "role": "breathing, base clothing and satchel" },
+    { "file": "layers/tail.png", "name": "tail", "pivot": [638, 1068], "parent": "root", "drawOrder": 10, "role": "idle sway and happy wag" },
+    { "file": "layers/leg-left.png", "name": "left leg and boot", "pivot": [410, 1010], "parent": "root", "drawOrder": 30, "role": "walk cycle" },
+    { "file": "layers/leg-right.png", "name": "right leg and boot", "pivot": [555, 1010], "parent": "root", "drawOrder": 31, "role": "walk cycle" },
+    { "file": "layers/arm-left.png", "name": "left arm and paw", "pivot": [350, 706], "parent": "root", "drawOrder": 40, "role": "small gesture; satchel-side paw remains attached" },
+    { "file": "layers/arm-right.png", "name": "right arm, paw and compass", "pivot": [653, 692], "parent": "root", "drawOrder": 41, "role": "small gesture; compass remains attached" },
+    { "file": "layers/head.png", "name": "head and retouched face base", "pivot": [505, 462], "parent": "root", "drawOrder": 50, "role": "head tilt; original iris and open-mouth pixels are removed under their independently rendered expression layers" },
+    { "file": "layers/ear-left.png", "name": "left ear", "pivot": [337, 220], "parent": "head", "drawOrder": 51, "role": "ear flick" },
+    { "file": "layers/ear-right.png", "name": "right ear", "pivot": [590, 162], "parent": "head", "drawOrder": 52, "role": "ear flick" },
+    { "file": "layers/eye-left.png", "name": "left eye white and painted eyelid", "pivot": [476, 341], "parent": "head", "drawOrder": 53, "role": "blink base; original iris area is inpainted beneath the movable original iris pixels" },
+    { "file": "layers/eye-right.png", "name": "right eye white and painted eyelid", "pivot": [588, 334], "parent": "head", "drawOrder": 54, "role": "blink base; original iris area is inpainted beneath the movable original iris pixels" },
+    { "file": "layers/iris-left.png", "name": "left iris, pupil and highlights", "pivot": [480, 341], "parent": "head/left eye", "drawOrder": 55, "role": "viewer-facing baseline offset (-15, 5); bounded cursor/tap tracking" },
+    { "file": "layers/iris-right.png", "name": "right iris, pupil and highlights", "pivot": [589, 307], "parent": "head/right eye", "drawOrder": 56, "role": "viewer-facing baseline offset (-7, 5); bounded cursor/tap tracking" },
+    { "file": "layers/mouth-neutral.png", "name": "closed neutral smile", "pivot": [566, 407], "parent": "head", "drawOrder": 57, "role": "default idle mouth; manually retouched to match the source contour" },
+    { "file": "layers/mouth.png", "name": "original open smile", "pivot": [566, 414], "parent": "head", "drawOrder": 58, "role": "speaking and happy expression, extracted from approved portrait" },
+    { "file": "layers/mouth-sad.png", "name": "subdued closed mouth", "pivot": [560, 402], "parent": "head", "drawOrder": 59, "role": "gentle streak-break reaction" }
+  ],
+  "separationNotes": [
+    "All cutouts retain the original 1024 × 1536 canvas and source pixel alignment.",
+    "Legs remain grouped with trousers, fur and boots; the arms remain grouped with cuffs and their visible accessories to preserve painterly edges.",
+    "The tail stays as one layer because its base is hidden behind the trousers and the portrait does not contain a separate tail middle or tip.",
+    "The source portrait has only an open smile. The original open pixels are isolated for speaking/happy states; a restrained closed neutral line and subdued frown are manually painted from the original muzzle contour.",
+    "The base head is retouched beneath the eye and mouth layers so the source open gaze and mouth do not remain visible underneath animated states.",
+    "The static layer assembly was visually compared with the supplied portrait. Small transforms are used to limit exposure of reconstructed underpainting."
+  ]
+}

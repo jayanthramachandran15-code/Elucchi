@@ -5,6 +5,13 @@ import {
 } from '../data/roomCatalog';
 import { createEmptyAvatarProgress, createUniqueTransactionId } from './habitEngine';
 import {
+  COTTAGE_NAV_COLUMNS,
+  COTTAGE_NAV_ROWS,
+  furnitureFootprint,
+  getBlockedCottageCells,
+  isCottageFixedRugCell,
+} from './cottageNavigation';
+import {
   AvatarProgress,
   ElucchiAppState,
   FurnitureItem,
@@ -13,6 +20,7 @@ import {
 } from '../types/elucchi';
 
 export const ROOM_GRID_SIZE = 4;
+export const COTTAGE_LAYOUT_VERSION = 2;
 export const WALL_SLOT_COUNT = 3;
 /** Reserved tile where the companion rests so furniture never hides them */
 export const COMPANION_HOME_TILE = { col: 1, row: 2 };
@@ -66,14 +74,75 @@ export function canPlaceFurnitureAt(
     return false;
   }
 
-  // Floor items collide only with other floor items; rugs collide only with other rugs
-  return !placements.some(
+  const sameSurfaceOccupied = placements.some(
     (p) =>
       p.instanceId !== ignoreInstanceId &&
       p.surface === item.surface &&
       p.col === col &&
       p.row === row,
   );
+  if (sameSurfaceOccupied) return false;
+
+  if (item.surface === 'rug') {
+    // The architecture image has two permanent threshold/hearth mats.
+    const width = 4;
+    const depth = 3;
+    const centerCol = col * 4 + 2;
+    const centerRow = row * 4 + 2;
+    const firstCol = centerCol - Math.floor(width / 2);
+    const firstRow = centerRow - Math.floor(depth / 2);
+    for (let dx = 0; dx < width; dx += 1) {
+      for (let dy = 0; dy < depth; dy += 1) {
+        if (isCottageFixedRugCell(firstCol + dx, firstRow + dy)) return false;
+      }
+    }
+    return true;
+  }
+
+  const { width, depth } = furnitureFootprint(item.id);
+  if (!width || !depth) return true;
+  const centerCol = col * 4 + 2;
+  const centerRow = row * 4 + 2;
+  const firstCol = centerCol - Math.floor(width / 2);
+  const firstRow = centerRow - Math.floor(depth / 2);
+  const blocked = getBlockedCottageCells(placements.filter((p) => p.instanceId !== ignoreInstanceId));
+  for (let dx = 0; dx < width; dx += 1) {
+    for (let dy = 0; dy < depth; dy += 1) {
+      const fineCol = firstCol + dx;
+      const fineRow = firstRow + dy;
+      if (fineCol < 0 || fineCol >= COTTAGE_NAV_COLUMNS || fineRow < 0 || fineRow >= COTTAGE_NAV_ROWS) return false;
+      if (blocked.has(`${fineCol},${fineRow}`)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Keeps legacy item IDs and placements when valid, moving only objects that
+ * would land in the new fixed architecture to their nearest available 4×4 slot.
+ */
+export function migrateRoomPlacementsForCottage(
+  placements: PlacedFurnitureItem[],
+): PlacedFurnitureItem[] {
+  const accepted: PlacedFurnitureItem[] = [];
+  for (const placement of placements) {
+    const item = getFurnitureById(placement.itemId);
+    if (!item || canPlaceFurnitureAt(accepted, item, placement.col, placement.row, placement.instanceId)) {
+      accepted.push(placement);
+      continue;
+    }
+    const candidates = Array.from({ length: ROOM_GRID_SIZE * ROOM_GRID_SIZE }, (_, index) => ({
+      col: index % ROOM_GRID_SIZE,
+      row: Math.floor(index / ROOM_GRID_SIZE),
+    }))
+      .filter((slot) => canPlaceFurnitureAt(accepted, item, slot.col, slot.row, placement.instanceId))
+      .sort((a, b) =>
+        Math.hypot(a.col - placement.col, a.row - placement.row) -
+        Math.hypot(b.col - placement.col, b.row - placement.row));
+    const nextSlot = candidates[0];
+    accepted.push(nextSlot ? { ...placement, ...nextSlot } : placement);
+  }
+  return accepted;
 }
 
 export interface PurchaseResult {
@@ -158,6 +227,7 @@ export function saveRoomPlacements(
       [avatarId]: {
         ...currentProgress,
         roomPlacements: placements,
+        roomLayoutVersion: COTTAGE_LAYOUT_VERSION,
       },
     },
   };

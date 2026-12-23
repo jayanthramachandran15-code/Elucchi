@@ -1,14 +1,59 @@
 import React from 'react';
+import rugMeadowImg from '../assests/world/cottage-modular/decor-rug-meadow.png';
+import rugRunnerImg from '../assests/world/cottage-modular/decor-rug-floral-runner.png';
+import fernImg from '../assests/world/cottage-modular/decor-plant-fern.png';
+import moonflowerImg from '../assests/world/cottage-modular/decor-plant-flowering-pot.png';
+import lanternCabinetImg from '../assests/world/cottage-modular/decor-lantern-cabinet.png';
+import floorLampImg from '../assests/world/cottage-modular/decor-floor-lamp.png';
+import bookshelfImg from '../assests/world/cottage-modular/furniture-woodland-bookcase.png';
+import leafBannerImg from '../assests/world/cottage-modular/architecture-wall-leaf-banner.png';
 
 interface FurnitureArtworkProps {
   itemId: string;
 }
+
+const ILLUSTRATED_FURNITURE: Partial<Record<string, {
+  image: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}>> = {
+  'shelf-woodland-tomes': { image: bookshelfImg, x: -20, y: -61, width: 40, height: 62 },
+  'rug-meadow-weave': { image: rugMeadowImg, x: -32, y: -16, width: 64, height: 28 },
+  'rug-sunburst-hearth': { image: rugRunnerImg, x: -31, y: -17, width: 62, height: 31 },
+  'plant-fern-pot': { image: fernImg, x: -19, y: -47, width: 38, height: 48 },
+  'plant-moonflower-pot': { image: moonflowerImg, x: -18, y: -44, width: 36, height: 45 },
+  'lamp-amber-lantern': { image: lanternCabinetImg, x: -17, y: -57, width: 34, height: 58 },
+  'lamp-firefly-lamp': { image: floorLampImg, x: -17, y: -57, width: 34, height: 58 },
+  'wall-leaf-tapestry': { image: leafBannerImg, x: -17, y: -52, width: 34, height: 52 },
+};
 
 /**
  * Isometric vector furniture artwork centered around (0, 0) floor contact point.
  * Shared by both IsometricRoomCanvas and Room Shop / Inventory previews.
  */
 export const FurnitureArtworkGroup: React.FC<FurnitureArtworkProps> = ({ itemId }) => {
+  const illustrated = ILLUSTRATED_FURNITURE[itemId];
+  if (illustrated) {
+    return (
+      <g
+        className="furniture-artwork furniture-artwork-illustrated"
+        transform="scale(1.12)"
+        style={{ filter: 'drop-shadow(0px 2px 2px rgba(41, 30, 18, 0.3))' }}
+      >
+        <image
+          href={illustrated.image}
+          x={illustrated.x}
+          y={illustrated.y}
+          width={illustrated.width}
+          height={illustrated.height}
+          preserveAspectRatio="xMidYMax meet"
+        />
+      </g>
+    );
+  }
+
   const artwork = (() => {
   switch (itemId) {
     case 'bed-mossy-cot':
@@ -282,10 +327,10 @@ export const FurnitureArtworkGroup: React.FC<FurnitureArtworkProps> = ({ itemId 
 
 export const FurniturePreviewIcon: React.FC<{ itemId: string; size?: number }> = ({
   itemId,
-  size = 54,
+  size = 68,
 }) => {
   return (
-    <svg width={size} height={size} viewBox="-34 -46 68 64" aria-hidden="true">
+    <svg width={size} height={size} viewBox="-38 -64 76 80" aria-hidden="true">
       <FurnitureArtworkGroup itemId={itemId} />
     </svg>
   );

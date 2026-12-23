@@ -287,6 +287,7 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
           onSelectPlacedItem={handleSelectPlacedItem}
           onSelectSlot={handleSelectSlot}
           onTapCompanion={onTapCompanion}
+          onEnterArrange={enterEditMode}
           onEnterCottage={() => {
             setMode('view');
             setSceneView('interior');
@@ -411,7 +412,7 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
                         setPlacingItemId(isActive ? null : item.id);
                       }}
                     >
-                      <FurniturePreviewIcon itemId={item.id} size={38} />
+                      <FurniturePreviewIcon itemId={item.id} size={46} />
                       <span>{item.name}</span>
                     </button>
                   );
@@ -495,7 +496,7 @@ export const MyRoomScreen: React.FC<MyRoomScreenProps> = ({
               return (
                 <article key={item.id} className={`shop-item-card ${stateClass}`}>
                   <div className="shop-item-preview">
-                    <FurniturePreviewIcon itemId={item.id} size={56} />
+                    <FurniturePreviewIcon itemId={item.id} size={68} />
                   </div>
 
                   <div className="shop-item-body">

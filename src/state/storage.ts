@@ -1,5 +1,6 @@
 import { createSampleState } from '../data/sampleData';
 import { AVATAR_IDENTITIES } from '../data/avatars';
+import { COTTAGE_LAYOUT_VERSION, migrateRoomPlacementsForCottage } from '../engine/roomEngine';
 import { createEmptyAvatarProgress, formatLocalDate, getCompletionKey, reconcileStateForDate } from '../engine/habitEngine';
 import { AvatarProgress, ElucchiAppState, HabitTask, PlacedFurnitureItem, PointTransaction, TaskCompletionRecord, TaskScheduleVersion } from '../types/elucchi';
 
@@ -101,6 +102,16 @@ function normalizeProgress(avatarId: string, value: unknown): AvatarProgress {
       transactions.push(id === transaction.id ? transaction : { ...transaction, id });
     }
   }
+  const savedPlacements = Array.isArray(value.roomPlacements)
+    ? value.roomPlacements.filter(isPlacement)
+    : undefined;
+  const storedLayoutVersion = Number.isInteger(value.roomLayoutVersion)
+    ? Number(value.roomLayoutVersion)
+    : 1;
+  const roomPlacements = savedPlacements && storedLayoutVersion < COTTAGE_LAYOUT_VERSION
+    ? migrateRoomPlacementsForCottage(savedPlacements)
+    : savedPlacements;
+
   return {
     ...empty,
     levelPlaceholder: finiteNumber(value.levelPlaceholder, 1),
@@ -113,7 +124,8 @@ function normalizeProgress(avatarId: string, value: unknown): AvatarProgress {
     completionRecords: records,
     transactions,
     purchasedItemIds: stringArray(value.purchasedItemIds),
-    roomPlacements: Array.isArray(value.roomPlacements) ? value.roomPlacements.filter(isPlacement) : undefined,
+    roomPlacements,
+    roomLayoutVersion: COTTAGE_LAYOUT_VERSION,
     unlockedAchievementIds: stringArray(value.unlockedAchievementIds),
   };
 }

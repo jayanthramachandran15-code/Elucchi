@@ -7,6 +7,7 @@ import {
   isFurnitureOwned,
   purchaseFurnitureItem,
   saveRoomPlacements,
+  migrateRoomPlacementsForCottage,
 } from './roomEngine';
 
 describe('roomEngine', () => {
@@ -82,8 +83,8 @@ describe('roomEngine', () => {
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, -1, 0)).toBe(false);
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, 4, 0)).toBe(false);
 
-    // Occupied by starter bed at (0,0)
-    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, 0, 0)).toBe(false);
+    // Occupied by starter bed at (0,3)
+    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, 0, 3)).toBe(false);
 
     // Reserved companion tile (1,2)
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, 1, 2)).toBe(false);
@@ -91,13 +92,22 @@ describe('roomEngine', () => {
     // Valid empty floor tile (2,1)
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, chair, 2, 1)).toBe(true);
 
-    // Rug can be placed under companion or on empty rug tile (2,2), not on (1,1)
-    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, rug, 1, 1)).toBe(false);
-    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, rug, 2, 2)).toBe(true);
+    // The starter rug is at (2,2); rugs stay on their own placement surface.
+    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, rug, 2, 2)).toBe(false);
+    expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, rug, 1, 3)).toBe(true);
 
     // Left wall slot 1 is reserved for woodland window
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, wallLeft, 1, 0)).toBe(false);
     expect(canPlaceFurnitureAt(DEFAULT_ROOM_PLACEMENTS, wallLeft, 0, 0)).toBe(true);
+  });
+
+  it('keeps the revised starter layout on clear floor areas in the new foundation', () => {
+    const accepted: typeof DEFAULT_ROOM_PLACEMENTS = [];
+    for (const placement of DEFAULT_ROOM_PLACEMENTS) {
+      const item = getFurnitureById(placement.itemId)!;
+      expect(canPlaceFurnitureAt(accepted, item, placement.col, placement.row)).toBe(true);
+      accepted.push(placement);
+    }
   });
 
   it('persists custom room layout without altering tasks or points', () => {
@@ -120,6 +130,19 @@ describe('roomEngine', () => {
     expect(next.avatarProgressMap[state.selectedAvatarId].pointsBalance).toBe(
       state.avatarProgressMap[state.selectedAvatarId].pointsBalance,
     );
+  });
+
+  it('moves only architecture-conflicting saved furniture and preserves its IDs', () => {
+    const legacy = [
+      { instanceId: 'old-bed', itemId: 'bed-mossy-cot', surface: 'floor' as const, col: 0, row: 0 },
+      { instanceId: 'old-plant', itemId: 'plant-fern-pot', surface: 'floor' as const, col: 0, row: 2 },
+    ];
+    const migrated = migrateRoomPlacementsForCottage(legacy);
+    expect(migrated.map((item) => [item.instanceId, item.itemId])).toEqual(
+      legacy.map((item) => [item.instanceId, item.itemId]),
+    );
+    expect(migrated[0]).not.toMatchObject({ col: 0, row: 0 });
+    expect(migrated[1]).toMatchObject({ col: 0, row: 2 });
   });
 
   it('blocks purchases when pointsBalance is negative and keeps purchased items unplaced until arranged', () => {

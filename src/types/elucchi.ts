@@ -157,6 +157,8 @@ export interface AvatarProgress {
   purchasedItemIds: string[];
   /** Saved isometric room arrangement; undefined falls back to default starter room */
   roomPlacements?: PlacedFurnitureItem[];
+  /** Internal layout version used for safe architecture-coordinate normalization. */
+  roomLayoutVersion?: number;
   /** Optional, version-1-compatible record of earned progress milestones. */
   unlockedAchievementIds?: string[];
 }
