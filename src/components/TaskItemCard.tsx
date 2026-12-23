@@ -25,6 +25,15 @@ const DIFFICULTY_LABEL: Record<HabitTask['difficulty'], string> = {
   hard: 'Hard',
 };
 
+const GRADE_LABEL: Record<NonNullable<HabitTask['grade']>, string> = {
+  E: 'Very Easy',
+  D: 'Easy',
+  C: 'Moderate',
+  B: 'Hard',
+  A: 'Very Hard',
+  S: 'Exceptional',
+};
+
 function getScheduleLabel(task: HabitTask): string {
   if (task.schedule.type === 'one-time') return `Once · ${task.schedule.date}`;
   if (task.schedule.daysOfWeek.length === 7) return 'Daily Quest';
@@ -103,7 +112,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
 
         <div className="task-badges-row">
           <span className={`difficulty-badge difficulty-${task.difficulty}`}>
-            {DIFFICULTY_LABEL[task.difficulty]}
+            {task.grade ? `Grade ${task.grade} · ${GRADE_LABEL[task.grade]}` : DIFFICULTY_LABEL[task.difficulty]}
           </span>
 
           <span className="schedule-badge">

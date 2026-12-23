@@ -4,12 +4,12 @@ import { createSampleState } from '../data/sampleData';
 import { createCustomTask, deleteHabitTask, TaskDraft, updateHabitTask } from './taskManagement';
 import { getDayStats } from './statsEngine';
 import { getCalendarDaySummary } from './calendarEngine';
+import { gradeTask } from './taskGrading';
 
 const recurringDraft: TaskDraft = {
   title: 'Morning walk',
   description: 'Walk around the block',
-  difficulty: 'medium',
-  pointReward: 24,
+  estimatedDurationMinutes: 30,
   schedule: { type: 'recurring', daysOfWeek: [1, 3, 5] },
 };
 
@@ -18,7 +18,13 @@ describe('taskManagement', () => {
     const now = new Date(2026, 0, 5, 10);
     const state = createCustomTask(createSampleState(now), recurringDraft, now, 'custom-walk');
     const task = state.tasks.find((entry) => entry.id === 'custom-walk');
-    expect(task).toMatchObject({ title: 'Morning walk', customPoints: 24, createdAt: now.toISOString() });
+    expect(task).toMatchObject({
+      title: 'Morning walk',
+      grade: gradeTask('Morning walk', 30, 'Walk around the block').grade,
+      customPoints: gradeTask('Morning walk', 30, 'Walk around the block').basePoints,
+      estimatedDurationMinutes: 30,
+      createdAt: now.toISOString(),
+    });
     expect(getTasksForDate(state.tasks, '2026-01-05').some((entry) => entry.id === 'custom-walk')).toBe(true);
     expect(getTasksForDate(state.tasks, '2026-01-06').some((entry) => entry.id === 'custom-walk')).toBe(false);
   });
@@ -43,7 +49,10 @@ describe('taskManagement', () => {
     const completed = toggleTaskCompletion(initial, calendarTask.id, date, now, calendarTask)!;
     const homeTask = getTasksForDate(completed.nextState.tasks, date).find((task) => task.id === calendarTask.id)!;
     const recordKey = getCompletionKey(completed.nextState.selectedAvatarId, date, homeTask.id);
-    expect(completed.nextState.avatarProgressMap[completed.nextState.selectedAvatarId].completionRecords[recordKey].awardedPoints).toBe(24);
+    expect(completed.nextState.avatarProgressMap[completed.nextState.selectedAvatarId].completionRecords[recordKey].basePoints)
+      .toBe(gradeTask('Morning walk', 30, 'Walk around the block').basePoints);
+    expect(completed.nextState.avatarProgressMap[completed.nextState.selectedAvatarId].completionRecords[recordKey].grade)
+      .toBe(gradeTask('Morning walk', 30, 'Walk around the block').grade);
     expect(getCalendarDaySummary(completed.nextState.tasks, completed.nextState.avatarProgressMap[completed.nextState.selectedAvatarId], date, completed.nextState.taskScheduleHistory).completedCount).toBe(1);
     const undone = toggleTaskCompletion(completed.nextState, homeTask.id, date, now)!;
     expect(undone.action).toBe('reversed');
@@ -60,12 +69,11 @@ describe('taskManagement', () => {
     const revised = updateHabitTask(completed.nextState, 'custom-walk', {
       ...recurringDraft,
       title: 'Evening walk',
-      difficulty: 'hard',
-      pointReward: 40,
     });
     const after = revised.avatarProgressMap[before.avatarId];
     expect(revised.tasks.find((task) => task.id === 'custom-walk')).toMatchObject({
-      title: 'Evening walk', difficulty: 'hard', customPoints: 40, createdAt: now.toISOString(),
+      title: 'Evening walk', grade: gradeTask('Evening walk', 30, 'Walk around the block').grade,
+      customPoints: gradeTask('Evening walk', 30, 'Walk around the block').basePoints, createdAt: now.toISOString(),
     });
     expect(after.completionRecords[key]).toEqual(before.completionRecords[key]);
 
@@ -79,7 +87,7 @@ describe('taskManagement', () => {
     const base = createSampleState(now);
     const initial = createCustomTask({ ...base, tasks: [], taskScheduleHistory: [], avatarProgressMap: { [base.selectedAvatarId]: createEmptyAvatarProgress(base.selectedAvatarId) } }, recurringDraft, now, 'custom-walk');
     const revised = updateHabitTask(initial, 'custom-walk', {
-      ...recurringDraft, schedule: { type: 'recurring', daysOfWeek: [1] }, title: 'Monday walk', pointReward: 40,
+      ...recurringDraft, schedule: { type: 'recurring', daysOfWeek: [1] }, title: 'Monday walk',
     }, '2026-01-07');
     const history = revised.taskScheduleHistory!;
     expect(history).toHaveLength(2);
@@ -92,7 +100,7 @@ describe('taskManagement', () => {
     const completedHistoricalOccurrence = toggleTaskCompletion(revised, 'custom-walk', '2026-01-05', now, history[0].task as typeof revised.tasks[number]);
     expect(completedHistoricalOccurrence?.nextState.avatarProgressMap[revised.selectedAvatarId].completionRecords[
       getCompletionKey(revised.selectedAvatarId, '2026-01-05', 'custom-walk')
-    ].basePoints).toBe(24);
+    ].basePoints).toBe(gradeTask('Morning walk', 30, 'Walk around the block').basePoints);
   });
 
   it('retains the deleted task schedule in Calendar and Stats history', () => {
@@ -130,10 +138,10 @@ describe('taskManagement', () => {
       .toBe(initial.avatarProgressMap[initial.selectedAvatarId].pointsBalance);
   });
 
-  it('rejects empty names, invalid rewards, and recurring schedules without weekdays', () => {
+  it('rejects empty names, invalid duration estimates, and recurring schedules without weekdays', () => {
     const state = createSampleState(new Date(2026, 0, 5, 10));
     expect(() => createCustomTask(state, { ...recurringDraft, title: ' ' })).toThrow('task name');
-    expect(() => createCustomTask(state, { ...recurringDraft, pointReward: 0 })).toThrow('Point reward');
+    expect(() => createCustomTask(state, { ...recurringDraft, estimatedDurationMinutes: 0 })).toThrow('Estimated duration');
     expect(() => createCustomTask(state, { ...recurringDraft, schedule: { type: 'recurring', daysOfWeek: [] } })).toThrow('weekday');
   });
 });

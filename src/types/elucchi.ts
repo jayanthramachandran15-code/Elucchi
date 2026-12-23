@@ -1,6 +1,7 @@
 export type NavTab = 'home' | 'calendar' | 'world' | 'shop' | 'stats';
 
 export type TaskDifficulty = 'easy' | 'medium' | 'hard';
+export type TaskGrade = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 
 export type TaskSchedule =
   | {
@@ -19,6 +20,10 @@ export interface HabitTask {
   title: string;
   description?: string;
   difficulty: TaskDifficulty;
+  /** Automatically assigned grade for tasks created or edited with the current grader. */
+  grade?: TaskGrade;
+  /** Optional estimated duration in minutes; never sufficient by itself to raise a task grade. */
+  estimatedDurationMinutes?: number;
   /** Optional custom point override; falls back to config.difficultyPoints[difficulty] */
   customPoints?: number;
   schedule: TaskSchedule;
@@ -44,6 +49,8 @@ export interface TaskCompletionRecord {
   date: string;
   completedAt: string;
   basePoints: number;
+  /** Grade recorded at completion; absent on legacy task records. */
+  grade?: TaskGrade;
   streakMultiplier: number;
   awardedPoints: number;
 }

@@ -1,13 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { CalendarDays, Check, Repeat, X } from 'lucide-react';
 import { TaskDraft, validateTaskDraft } from '../engine/taskManagement';
+import { gradeTask } from '../engine/taskGrading';
 import { formatLocalDate } from '../engine/habitEngine';
-import { EconomyConfig, HabitTask, TaskDifficulty } from '../types/elucchi';
+import { HabitTask } from '../types/elucchi';
 
 interface TaskEditorModalProps {
   task: HabitTask | null;
   initialDate?: string;
-  config: EconomyConfig;
   onSave: (draft: TaskDraft) => void;
   onClose: () => void;
 }
@@ -19,12 +19,10 @@ const DAYS = [
   { label: 'S', full: 'Saturday', value: 6 },
 ];
 
-export function TaskEditorModal({ task, initialDate, config, onSave, onClose }: TaskEditorModalProps) {
+export function TaskEditorModal({ task, initialDate, onSave, onClose }: TaskEditorModalProps) {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [difficulty, setDifficulty] = useState<TaskDifficulty>(task?.difficulty ?? 'easy');
-  const [pointReward, setPointReward] = useState(String(task?.customPoints ?? config.difficultyPoints[task?.difficulty ?? 'easy']));
-  const [hasCustomReward, setHasCustomReward] = useState(Boolean(task?.customPoints));
+  const [durationText, setDurationText] = useState(task?.estimatedDurationMinutes?.toString() ?? '');
   const [scheduleKind, setScheduleKind] = useState<'daily' | 'weekdays' | 'one-time'>(() => {
     if (task?.schedule.type === 'one-time') return 'one-time';
     if (task?.schedule.type === 'recurring' && task.schedule.daysOfWeek.length !== 7) return 'weekdays';
@@ -37,17 +35,18 @@ export function TaskEditorModal({ task, initialDate, config, onSave, onClose }: 
     task?.schedule.type === 'one-time' ? task.schedule.date : initialDate ?? formatLocalDate(),
   );
   const [error, setError] = useState<string | null>(null);
+  const estimatedDurationMinutes = durationText.trim() ? Number(durationText) : undefined;
+  const grade = gradeTask(title, estimatedDurationMinutes, description);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const reward = Number(pointReward);
     const schedule = scheduleKind === 'one-time'
       ? { type: 'one-time' as const, date: oneTimeDate }
       : {
           type: 'recurring' as const,
           daysOfWeek: scheduleKind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : weekdays,
         };
-    const draft: TaskDraft = { title, description, difficulty, pointReward: reward, schedule };
+    const draft: TaskDraft = { title, description, estimatedDurationMinutes, schedule };
     const validationError = validateTaskDraft(draft);
     if (validationError) {
       setError(validationError);
@@ -73,26 +72,15 @@ export function TaskEditorModal({ task, initialDate, config, onSave, onClose }: 
             <textarea className="parchment-input task-description-input" maxLength={240} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="A small note to help you remember" />
           </label>
 
-          <div className="task-editor-two-col">
-            <label className="form-field">
-              <span>Difficulty</span>
-              <select className="parchment-input" value={difficulty} onChange={(event) => {
-                const nextDifficulty = event.target.value as TaskDifficulty;
-                setDifficulty(nextDifficulty);
-                if (!hasCustomReward) setPointReward(String(config.difficultyPoints[nextDifficulty]));
-              }}>
-                <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
-              </select>
-            </label>
-            <label className="form-field">
-              <span>Base point reward</span>
-              <input className="parchment-input" type="number" min="1" max="9999" step="1" inputMode="numeric" value={pointReward} onChange={(event) => {
-                setHasCustomReward(true);
-                setPointReward(event.target.value);
-              }} />
-            </label>
-          </div>
-          <p className="task-reward-note">Streak bonuses are added when you complete the quest, using the existing reward rules.</p>
+          <label className="form-field">
+            <span>Estimated duration <small>(optional, minutes)</small></span>
+            <input className="parchment-input" type="number" min="1" max="1440" step="5" inputMode="numeric" value={durationText} onChange={(event) => setDurationText(event.target.value)} placeholder="e.g. 20" />
+          </label>
+          <p className="task-reward-note" aria-live="polite">
+            {title.trim()
+              ? `Recommended: Grade ${grade.grade} · ${grade.label} · ${grade.basePoints} base points. Streak bonuses are added when completed.`
+              : 'Enter a task name to see its automatic grade and base reward.'}
+          </p>
 
           <fieldset className="task-schedule-fieldset">
             <legend>Schedule</legend>

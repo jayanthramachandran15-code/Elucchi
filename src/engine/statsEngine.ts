@@ -101,6 +101,7 @@ function getScheduleVersions(tasks: HabitTask[], history?: TaskScheduleVersion[]
   if (history) return history;
   return tasks.map((task) => ({
     task: { id: task.id, title: task.title, description: task.description, difficulty: task.difficulty,
+      grade: task.grade, estimatedDurationMinutes: task.estimatedDurationMinutes,
       customPoints: task.customPoints, schedule: task.schedule, createdAt: task.createdAt, archived: task.archived },
     startsOn: getTaskFirstDate(task), endsOn: null,
   }));

@@ -456,7 +456,6 @@ export function App() {
           key={editingTask?.id ?? 'new-task'}
           task={editingTask}
           initialDate={editingTaskEffectiveDate}
-          config={appState.config}
           onSave={handleSaveTask}
           onClose={closeTaskEditor}
         />

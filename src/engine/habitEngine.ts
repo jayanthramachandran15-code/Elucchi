@@ -310,6 +310,7 @@ export function toggleTaskCompletion(
     date: dateStr,
     completedAt: now.toISOString(),
     basePoints,
+    grade: task.grade,
     streakMultiplier: multiplier,
     awardedPoints,
   };

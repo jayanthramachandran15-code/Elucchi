@@ -25,6 +25,9 @@ interface CalendarScreenProps {
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const GRADE_NAME: Record<NonNullable<HabitTask['grade']>, string> = {
+  E: 'Very Easy', D: 'Easy', C: 'Moderate', B: 'Hard', A: 'Very Hard', S: 'Exceptional',
+};
 
 export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, onCreateTask, onEditTask, onDeleteTask, onToggleTask }: CalendarScreenProps) {
   const today = formatLocalDate();
@@ -118,7 +121,7 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
                   </button>
                   <span className="calendar-task-copy">
                     <strong>{task.title}</strong>
-                    <small>{task.schedule.type === 'one-time' ? 'Selected day' : task.schedule.daysOfWeek.length === 7 ? 'Daily' : 'Recurring'} · {task.difficulty}</small>
+                    <small>{task.schedule.type === 'one-time' ? 'Selected day' : task.schedule.daysOfWeek.length === 7 ? 'Daily' : 'Recurring'} · {task.grade ? `Grade ${task.grade} · ${GRADE_NAME[task.grade]}` : task.difficulty}</small>
                   </span>
                   <span className="calendar-task-points">{record ? `+${reward}` : `${reward}`} pts</span>
                   {activeTask && <span className="calendar-task-actions">

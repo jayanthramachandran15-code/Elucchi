@@ -17,6 +17,9 @@ function isTask(value: unknown): value is HabitTask {
   if (value.startsOn !== undefined && (typeof value.startsOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.startsOn))) return false;
   if (value.customPoints !== undefined && (!Number.isInteger(value.customPoints) || Number(value.customPoints) < 1)) return false;
   if (value.archived !== undefined && typeof value.archived !== 'boolean') return false;
+  if (value.grade !== undefined && !['E', 'D', 'C', 'B', 'A', 'S'].includes(String(value.grade))) return false;
+  if (value.estimatedDurationMinutes !== undefined &&
+    (!Number.isInteger(value.estimatedDurationMinutes) || Number(value.estimatedDurationMinutes) < 1 || Number(value.estimatedDurationMinutes) > 1440)) return false;
   if (!['easy', 'medium', 'hard'].includes(String(value.difficulty))) return false;
   if (!isObject(value.schedule)) return false;
   if (value.schedule.type === 'one-time') return typeof value.schedule.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.schedule.date);
@@ -52,7 +55,8 @@ function isCompletionRecord(value: unknown): value is TaskCompletionRecord {
   return isObject(value) && typeof value.key === 'string' && typeof value.taskId === 'string' &&
     typeof value.avatarId === 'string' && typeof value.date === 'string' &&
     typeof value.completedAt === 'string' && Number.isFinite(value.basePoints) &&
-    Number.isFinite(value.streakMultiplier) && Number.isFinite(value.awardedPoints);
+    Number.isFinite(value.streakMultiplier) && Number.isFinite(value.awardedPoints) &&
+    (value.grade === undefined || ['E', 'D', 'C', 'B', 'A', 'S'].includes(String(value.grade)));
 }
 
 function isTransaction(value: unknown): value is PointTransaction {
@@ -167,6 +171,7 @@ function normalizeStoredState(value: unknown, now: Date): ElucchiAppState | null
     ? value.taskScheduleHistory.filter(isTaskScheduleVersion)
     : tasks.map((task) => ({
         task: { id: task.id, title: task.title, description: task.description, difficulty: task.difficulty,
+          grade: task.grade, estimatedDurationMinutes: task.estimatedDurationMinutes,
           customPoints: task.customPoints, schedule: task.schedule, createdAt: task.createdAt, archived: task.archived },
         startsOn: taskStartDate(task), endsOn: null,
       }));
@@ -175,6 +180,7 @@ function normalizeStoredState(value: unknown, now: Date): ElucchiAppState | null
     if (!taskScheduleHistory.some((version) => version.task.id === task.id && version.endsOn === null)) {
       taskScheduleHistory.push({
         task: { id: task.id, title: task.title, description: task.description, difficulty: task.difficulty,
+          grade: task.grade, estimatedDurationMinutes: task.estimatedDurationMinutes,
           customPoints: task.customPoints, schedule: task.schedule, createdAt: task.createdAt, archived: task.archived },
         startsOn: taskStartDate(task), endsOn: null,
       });

@@ -40,7 +40,8 @@ describe('local app storage', () => {
     state.selectedAvatarId = 'owl-mage';
     state.tasks.push({
       id: 'custom-evening', title: 'Evening stretch', description: 'A quiet reset', difficulty: 'medium',
-      customPoints: 24, schedule: { type: 'recurring', daysOfWeek: [1, 3, 5] },
+      grade: 'C', estimatedDurationMinutes: 30,
+      customPoints: 10, schedule: { type: 'recurring', daysOfWeek: [1, 3, 5] },
       createdAt: '2026-12-01T10:00:00.000Z',
     });
     const progress = state.avatarProgressMap['owl-mage'];
@@ -56,7 +57,7 @@ describe('local app storage', () => {
     const recordKey = getCompletionKey('owl-mage', date, 'custom-evening');
     progress.completionRecords[recordKey] = {
       key: recordKey, taskId: 'custom-evening', avatarId: 'owl-mage', date,
-      completedAt: `${date}T08:30:00.000Z`, basePoints: 24, streakMultiplier: 1.1, awardedPoints: 26,
+      completedAt: `${date}T08:30:00.000Z`, basePoints: 10, grade: 'C', streakMultiplier: 1.1, awardedPoints: 11,
     };
 
     saveAppState(state);
@@ -70,9 +71,14 @@ describe('local app storage', () => {
     expect(restored.profile.dailyReminderEnabled).toBe(false);
     expect(restored.profile.gentleAnimationsEnabled).toBe(false);
     expect(restored.selectedAvatarId).toBe('owl-mage');
-    expect(restored.tasks.find((task) => task.id === 'custom-evening')).toMatchObject({ customPoints: 24, schedule: { type: 'recurring', daysOfWeek: [1, 3, 5] } });
+    expect(restored.tasks.find((task) => task.id === 'custom-evening')).toMatchObject({
+      grade: 'C', estimatedDurationMinutes: 30, customPoints: 10,
+      schedule: { type: 'recurring', daysOfWeek: [1, 3, 5] },
+    });
+    expect(restored.taskScheduleHistory?.find((version) => version.task.id === 'custom-evening')?.task)
+      .toMatchObject({ grade: 'C', estimatedDurationMinutes: 30, customPoints: 10 });
     expect(restoredProgress).toMatchObject({ pointsBalance: 317, totalPointsEarned: 402, currentStreak: 4, bestStreak: 11, activeDates: ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], purchasedItemIds: ['table-herbalist-desk'] });
-    expect(restoredProgress.completionRecords[recordKey].awardedPoints).toBe(26);
+    expect(restoredProgress.completionRecords[recordKey]).toMatchObject({ awardedPoints: 11, grade: 'C', basePoints: 10 });
     expect(restoredProgress.unlockedAchievementIds).toEqual(['first-quest']);
     expect(restoredProgress.roomPlacements).toEqual(state.avatarProgressMap['owl-mage'].roomPlacements);
   });

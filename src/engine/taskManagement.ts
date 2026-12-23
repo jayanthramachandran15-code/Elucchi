@@ -1,11 +1,11 @@
-import { ElucchiAppState, HabitTask, TaskDifficulty, TaskSchedule, TaskScheduleVersion } from '../types/elucchi';
+import { ElucchiAppState, HabitTask, TaskSchedule, TaskScheduleVersion } from '../types/elucchi';
 import { formatLocalDate } from './habitEngine';
+import { gradeTask } from './taskGrading';
 
 export interface TaskDraft {
   title: string;
   description: string;
-  difficulty: TaskDifficulty;
-  pointReward: number;
+  estimatedDurationMinutes?: number;
   schedule: TaskSchedule;
 }
 
@@ -13,9 +13,9 @@ export function validateTaskDraft(draft: TaskDraft): string | null {
   if (!draft.title.trim()) return 'Enter a task name.';
   if (draft.title.trim().length > 80) return 'Task names can be up to 80 characters.';
   if (draft.description.trim().length > 240) return 'Descriptions can be up to 240 characters.';
-  if (!['easy', 'medium', 'hard'].includes(draft.difficulty)) return 'Choose a valid difficulty.';
-  if (!Number.isInteger(draft.pointReward) || draft.pointReward < 1 || draft.pointReward > 9999) {
-    return 'Point reward must be a whole number from 1 to 9,999.';
+  if (draft.estimatedDurationMinutes !== undefined &&
+    (!Number.isInteger(draft.estimatedDurationMinutes) || draft.estimatedDurationMinutes < 1 || draft.estimatedDurationMinutes > 1440)) {
+    return 'Estimated duration must be a whole number from 1 to 1,440 minutes.';
   }
   if (draft.schedule.type === 'recurring') {
     const days = new Set(draft.schedule.daysOfWeek);
@@ -40,11 +40,14 @@ function createTaskId(): string {
 }
 
 function toTaskFields(draft: TaskDraft) {
+  const grade = gradeTask(draft.title, draft.estimatedDurationMinutes, draft.description);
   return {
     title: draft.title.trim(),
     description: draft.description.trim() || undefined,
-    difficulty: draft.difficulty,
-    customPoints: draft.pointReward,
+    difficulty: grade.difficulty,
+    grade: grade.grade,
+    customPoints: grade.basePoints,
+    estimatedDurationMinutes: draft.estimatedDurationMinutes,
     schedule: draft.schedule.type === 'recurring'
       ? { type: 'recurring' as const, daysOfWeek: [...new Set(draft.schedule.daysOfWeek)].sort() }
       : { ...draft.schedule },
@@ -54,7 +57,8 @@ function toTaskFields(draft: TaskDraft) {
 function taskVersion(task: HabitTask): TaskScheduleVersion['task'] {
   return {
     id: task.id, title: task.title, description: task.description,
-    difficulty: task.difficulty, customPoints: task.customPoints,
+    difficulty: task.difficulty, grade: task.grade, customPoints: task.customPoints,
+    estimatedDurationMinutes: task.estimatedDurationMinutes,
     archived: task.archived,
     schedule: task.schedule.type === 'recurring'
       ? { type: 'recurring', daysOfWeek: [...task.schedule.daysOfWeek] }
