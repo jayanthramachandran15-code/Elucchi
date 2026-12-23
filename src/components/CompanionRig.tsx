@@ -5,6 +5,7 @@ import { getCompanionRigConfig } from '../companion/companionRigConfig';
 import { COMPANION_STATE_META, CompanionEmotion } from '../companion/companionStates';
 import { AvatarIdentity } from '../types/elucchi';
 import { BrambleFoxRig } from './rig/BrambleFoxRig';
+import { PortraitCompanionRig } from './rig/PortraitCompanionRig';
 
 export interface CompanionRigProps {
   avatar: AvatarIdentity;
@@ -61,9 +62,9 @@ export const CompanionRig: React.FC<CompanionRigProps> = ({
       <span className={`companion-aura-layer aura-${stateMeta.overlay} emotion-${emotion}`} aria-hidden="true" />
       <span className="companion-meadow-shadow" aria-hidden="true" />
       <div
-        className={`companion-bare-sprite companion-sprite-layer companion-portrait-layer ${config.rigKind === 'layered' ? 'is-layered' : 'is-flattened'}`}
+        className={`companion-bare-sprite companion-sprite-layer companion-portrait-layer ${config.rigKind === 'layered' ? 'is-layered' : 'is-segmented'}`}
         style={{ width, height }}
-        data-asset-slot={config.rigKind === 'layered' ? 'bramble-puppet' : 'avatar-portrait'}
+        data-asset-slot={config.rigKind === 'layered' ? 'bramble-puppet' : 'segmented-avatar-puppet'}
       >
         {config.rigKind === 'layered' && avatar.id === 'fox-ranger' ? (
           <BrambleFoxRig
@@ -74,16 +75,15 @@ export const CompanionRig: React.FC<CompanionRigProps> = ({
             isWalking={isWalking}
             width={width}
           />
-        ) : avatar.illustrationPath ? (
-          <img
-            src={avatar.illustrationPath}
-            alt=""
-            className="companion-bare-img companion-flat-portrait"
-            loading="eager"
-            decoding="async"
-            draggable={false}
+        ) : (
+          <PortraitCompanionRig
+            avatarId={avatar.id}
+            displayName={avatar.displayName}
+            emotion={emotion}
+            gentleAnimationsEnabled={gentleAnimationsEnabled}
+            width={width}
           />
-        ) : null}
+        )}
       </div>
 
       {stateMeta.overlay === 'sparkles' && (
@@ -98,7 +98,7 @@ export const CompanionRig: React.FC<CompanionRigProps> = ({
           <span className="sleep-z z-1">z</span><span className="sleep-z z-2">Z</span>
         </span>
       )}
-      {config.rigKind === 'flattened' && isSpeaking && (
+      {config.rigKind === 'segmented' && isSpeaking && (
         <span className="companion-speaking-motes" aria-hidden="true"><i /><i /><i /></span>
       )}
     </button>

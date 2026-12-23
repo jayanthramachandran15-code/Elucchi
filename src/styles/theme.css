@@ -45,6 +45,81 @@
   .startup-progress span { width: 100%; animation: none; }
 }
 
+/* Shared, source-aligned puppet for companions whose supplied portrait was flattened. */
+.portrait-puppet {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  isolation: isolate;
+  pointer-events: none;
+}
+.portrait-puppet-body,
+.portrait-puppet-head,
+.portrait-puppet-head > img,
+.portrait-puppet-lids {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.portrait-puppet-body,
+.portrait-puppet-head > img { object-fit: fill; user-select: none; }
+.portrait-puppet-body {
+  transform-origin: var(--portrait-body-pivot-x) var(--portrait-body-pivot-y);
+  animation: portrait-breathe var(--portrait-breath-duration) ease-in-out infinite;
+  will-change: transform;
+}
+.portrait-puppet-head {
+  transform-origin: var(--portrait-head-pivot-x) var(--portrait-head-pivot-y);
+  animation: portrait-head-idle 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+.portrait-puppet-lids { overflow: visible; }
+.portrait-puppet-lids ellipse {
+  fill: var(--portrait-lid-color);
+  stroke: var(--portrait-lid-outline);
+  stroke-width: 8;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.04);
+  opacity: 0;
+  transition: transform 90ms ease-out, opacity 50ms linear;
+}
+.portrait-puppet[data-blink='true'] .portrait-puppet-lids ellipse {
+  transform: scaleY(1);
+  opacity: 1;
+}
+.portrait-puppet[data-state='task_completed'] .portrait-puppet-body,
+.portrait-puppet[data-state='celebrating'] .portrait-puppet-body,
+.portrait-puppet[data-state='happy'] .portrait-puppet-body,
+.portrait-puppet[data-state='task_streak'] .portrait-puppet-body {
+  animation: portrait-celebrate 560ms cubic-bezier(.2,.8,.25,1) both;
+}
+.portrait-puppet[data-state='task_completed'] .portrait-puppet-head,
+.portrait-puppet[data-state='celebrating'] .portrait-puppet-head,
+.portrait-puppet[data-state='happy'] .portrait-puppet-head,
+.portrait-puppet[data-state='task_streak'] .portrait-puppet-head {
+  animation: portrait-head-happy 620ms ease-in-out both;
+}
+.portrait-puppet[data-state='disappointed'] .portrait-puppet-head { animation: portrait-head-sad 700ms ease-in-out both; }
+.portrait-puppet[data-state='listening'] .portrait-puppet-head { animation: portrait-head-listen 600ms ease-in-out both; }
+.portrait-puppet[data-state='speaking'] .portrait-puppet-head { animation: portrait-head-speak 520ms ease-in-out 3; }
+.portrait-puppet[data-animation-enabled='false'] .portrait-puppet-body,
+.portrait-puppet[data-animation-enabled='false'] .portrait-puppet-head { animation: none !important; transform: none !important; will-change: auto; }
+@keyframes portrait-breathe { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-1px) scaleY(1.008); } }
+@keyframes portrait-head-idle { 0%,100% { transform: translateY(0) rotate(var(--portrait-head-left)); } 50% { transform: translateY(-1px) rotate(var(--portrait-head-right)); } }
+@keyframes portrait-celebrate { 0% { transform: scaleY(1); } 42% { transform: scaleY(var(--portrait-celebration-scale)); } 100% { transform: scaleY(1); } }
+@keyframes portrait-head-happy { 0%,100% { transform: rotate(0); } 35% { transform: translateY(-3px) rotate(var(--portrait-head-right)); } 70% { transform: translateY(1px) rotate(var(--portrait-head-left)); } }
+@keyframes portrait-head-sad { 0%,100% { transform: rotate(0); } 50% { transform: translateY(2px) rotate(var(--portrait-head-left)); } }
+@keyframes portrait-head-listen { 0%,100% { transform: rotate(0); } 40% { transform: translateY(-2px) rotate(var(--portrait-head-right)); } }
+@keyframes portrait-head-speak { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-1px) rotate(var(--portrait-head-right)); } }
+@media (prefers-reduced-motion: reduce) {
+  .portrait-puppet-body,
+  .portrait-puppet-head { animation: none !important; transform: none !important; will-change: auto; }
+  .portrait-puppet-lids ellipse { transition: none; }
+}
+
 @font-face {
   font-family: 'Nunito';
   font-style: normal;
@@ -1862,33 +1937,33 @@ h4 {
 }
 
 /* The shared rig keeps flattened source portraits still and animates safe layers around them. */
-.companion-rig-shell[data-companion-rig='flattened'] .companion-flat-portrait {
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented']) .companion-flat-portrait {
   transform: none;
   animation: none !important;
   filter: drop-shadow(0 2px 1px rgba(255, 246, 222, 0.28)) drop-shadow(0 7px 8px rgba(41, 48, 34, 0.25));
 }
 
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='idle'] .companion-meadow-shadow,
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='sleeping'] .companion-meadow-shadow {
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='idle'] .companion-meadow-shadow,
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='sleeping'] .companion-meadow-shadow {
   animation: companionShadowBreath 4.6s ease-in-out infinite;
 }
 
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='happy'] .companion-aura-layer,
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='task_completed'] .companion-aura-layer,
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='celebrating'] .companion-aura-layer,
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='task_streak'] .companion-aura-layer {
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='happy'] .companion-aura-layer,
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='task_completed'] .companion-aura-layer,
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='celebrating'] .companion-aura-layer,
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='task_streak'] .companion-aura-layer {
   opacity: calc(0.45 + var(--companion-celebration-intensity, 0.7) * 0.3);
   background: radial-gradient(ellipse, rgba(255, 225, 138, 0.62), transparent 72%);
   animation: companionAuraPulse 0.9s ease-in-out 2;
 }
 
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='disappointed'] .companion-aura-layer {
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='disappointed'] .companion-aura-layer {
   opacity: calc(0.25 + var(--companion-reaction-intensity, 0.4) * 0.4);
   background: radial-gradient(ellipse, rgba(169, 196, 157, 0.45), transparent 74%);
 }
 
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='listening'] .companion-aura-layer,
-.companion-rig-shell[data-companion-rig='flattened'][data-companion-state='speaking'] .companion-aura-layer {
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='listening'] .companion-aura-layer,
+.companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented'])[data-companion-state='speaking'] .companion-aura-layer {
   opacity: 0.45;
   background: radial-gradient(ellipse, rgba(210, 224, 185, 0.55), transparent 72%);
 }
@@ -1934,8 +2009,8 @@ h4 {
   .companion-rig-shell .companion-flat-portrait,
   .companion-rig-shell .companion-speaking-motes,
   .companion-rig-shell .companion-speaking-motes i,
-  .companion-rig-shell[data-companion-rig='flattened'] .companion-meadow-shadow,
-  .companion-rig-shell[data-companion-rig='flattened'] .companion-aura-layer,
+  .companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented']) .companion-meadow-shadow,
+  .companion-rig-shell:is([data-companion-rig='flattened'], [data-companion-rig='segmented']) .companion-aura-layer,
   .sparkle-mote,
   .sparkle-dot,
   .sleep-z {
