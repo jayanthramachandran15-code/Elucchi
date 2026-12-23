@@ -25,6 +25,8 @@ describe('taskManagement', () => {
       estimatedDurationMinutes: 30,
       createdAt: now.toISOString(),
     });
+    expect(task?.startsOn).toBe(formatLocalDate(now));
+    expect(state.taskScheduleHistory?.at(-1)?.startsOn).toBe(formatLocalDate(now));
     expect(getTasksForDate(state.tasks, '2026-01-05').some((entry) => entry.id === 'custom-walk')).toBe(true);
     expect(getTasksForDate(state.tasks, '2026-01-06').some((entry) => entry.id === 'custom-walk')).toBe(false);
   });

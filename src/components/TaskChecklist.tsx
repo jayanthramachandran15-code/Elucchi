@@ -84,7 +84,8 @@ export const TaskChecklist: React.FC<TaskChecklistProps> = ({
             </div>
           </div>
 
-          <button type="button" className="task-add-button" onClick={onCreateTask}>
+          {/* Do not pass React's click event as the task's optional effective date. */}
+          <button type="button" className="task-add-button" onClick={() => onCreateTask()}>
             <RpgArtwork name="addQuest" size={20} /> <span>Add Quest</span>
           </button>
 
