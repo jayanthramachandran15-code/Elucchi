@@ -1,22 +1,22 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { CompanionEmotion } from '../../companion/companionStates';
-import armLeft from '../../assests/avatars/bramble/layers/arm-left.png';
-import armRight from '../../assests/avatars/bramble/layers/arm-right.png';
-import earLeft from '../../assests/avatars/bramble/layers/ear-left.png';
-import earRight from '../../assests/avatars/bramble/layers/ear-right.png';
-import eyeLeft from '../../assests/avatars/bramble/layers/eye-left.png';
-import eyeRight from '../../assests/avatars/bramble/layers/eye-right.png';
-import irisLeft from '../../assests/avatars/bramble/layers/iris-left.png';
-import irisRight from '../../assests/avatars/bramble/layers/iris-right.png';
-import head from '../../assests/avatars/bramble/layers/head.png';
-import legLeft from '../../assests/avatars/bramble/layers/leg-left.png';
-import legRight from '../../assests/avatars/bramble/layers/leg-right.png';
-import mouth from '../../assests/avatars/bramble/layers/mouth.png';
-import neutralMouth from '../../assests/avatars/bramble/layers/mouth-neutral.png';
-import sadMouth from '../../assests/avatars/bramble/layers/mouth-sad.png';
+import armLeft from '../../assests/avatars/bramble/layers/arm-left.webp';
+import armRight from '../../assests/avatars/bramble/layers/arm-right.webp';
+import earLeft from '../../assests/avatars/bramble/layers/ear-left.webp';
+import earRight from '../../assests/avatars/bramble/layers/ear-right.webp';
+import eyeLeft from '../../assests/avatars/bramble/layers/eye-left.webp';
+import eyeRight from '../../assests/avatars/bramble/layers/eye-right.webp';
+import irisLeft from '../../assests/avatars/bramble/layers/iris-left.webp';
+import irisRight from '../../assests/avatars/bramble/layers/iris-right.webp';
+import head from '../../assests/avatars/bramble/layers/head.webp';
+import legLeft from '../../assests/avatars/bramble/layers/leg-left.webp';
+import legRight from '../../assests/avatars/bramble/layers/leg-right.webp';
+import mouth from '../../assests/avatars/bramble/layers/mouth.webp';
+import neutralMouth from '../../assests/avatars/bramble/layers/mouth-neutral.webp';
+import sadMouth from '../../assests/avatars/bramble/layers/mouth-sad.webp';
 import { BrambleMouthState, getBrambleMouthState } from './brambleMouthState';
-import tail from '../../assests/avatars/bramble/layers/tail.png';
-import torso from '../../assests/avatars/bramble/layers/torso-base.png';
+import tail from '../../assests/avatars/bramble/layers/tail.webp';
+import torso from '../../assests/avatars/bramble/layers/torso-base.webp';
 
 interface BrambleFoxRigProps {
   emotion: CompanionEmotion;

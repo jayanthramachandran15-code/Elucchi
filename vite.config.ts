@@ -7,7 +7,12 @@ function offlineServiceWorker(): Plugin {
     name: 'elucchi-offline-service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const bundledAssets = Object.keys(bundle).filter((file) => file !== 'sw.js' && !file.endsWith('.map'));
+      const entryAssets = Object.values(bundle).filter((item) =>
+        item.type === 'chunk' ? item.isEntry : item.type === 'asset' && item.fileName.endsWith('.css'),
+      ).map((item) => item.fileName);
+      const criticalArtwork = Object.keys(bundle).filter((file) =>
+        /(?:elucchi-logo|portrait-)[^/]*\.webp$/.test(file),
+      );
       const precacheUrls = Array.from(new Set([
         '/',
         '/index.html',
@@ -18,7 +23,8 @@ function offlineServiceWorker(): Plugin {
         '/icons/elucchi-maskable-512.png',
         '/fonts/fraunces-latin-variable.woff2',
         '/fonts/nunito-latin-variable.woff2',
-        ...bundledAssets.map((file) => `/${file}`),
+        ...entryAssets.map((file) => `/${file}`),
+        ...criticalArtwork.map((file) => `/${file}`),
       ]));
       const version = Date.now().toString(36);
       const source = `

@@ -1,4 +1,4 @@
-import brandLogo from '../assests/ui-rpg/elucchi-logo.png';
+import brandLogo from '../assests/ui-rpg/elucchi-logo.webp';
 import homeCottage from '../assests/ui-rpg/home-cottage.png';
 import calendarPlanner from '../assests/ui-rpg/calendar-planner.png';
 import worldMap from '../assests/ui-rpg/world-map-scroll.png';
@@ -112,6 +112,8 @@ export function RpgArtwork({
       alt={alt ?? (isBrand ? 'Elucchi' : '')}
       aria-hidden={alt ? undefined : true}
       draggable={false}
+      loading={isBrand ? 'eager' : 'lazy'}
+      fetchPriority={isBrand ? 'high' : 'auto'}
       decoding="async"
     />
   );

@@ -1,15 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   shouldTriggerStreakBrokenReaction,
   useCompanionController,
 } from './companion/CompanionAnimationController';
 import { CompanionStage } from './components/CompanionStage';
-import { CalendarScreen } from './components/CalendarScreen';
-import { StatsScreen } from './components/StatsScreen';
-import { TaskDeleteConfirm, TaskEditorModal } from './components/TaskEditorModal';
-import { MyRoomScreen } from './components/MyRoomScreen';
-import { SettingsModal } from './components/SettingsModal';
-import { StreakModal } from './components/StreakModal';
 import { TaskChecklist } from './components/TaskChecklist';
 import { AvatarSelectionScreen } from './components/AvatarSelectionScreen';
 import { WoodenBottomNav } from './components/WoodenBottomNav';
@@ -39,9 +33,21 @@ import {
 } from './platform/android';
 import { loadAppState, resetToFreshState, saveAppState } from './state/storage';
 import { ElucchiAppState, HabitTask, NavTab, PlacedFurnitureItem, UserProfile } from './types/elucchi';
+import { StartupScreen } from './components/StartupScreen';
+
+const MyRoomScreen = lazy(() => import('./components/MyRoomScreen').then((module) => ({ default: module.MyRoomScreen })));
+const CalendarScreen = lazy(() => import('./components/CalendarScreen').then((module) => ({ default: module.CalendarScreen })));
+const StatsScreen = lazy(() => import('./components/StatsScreen').then((module) => ({ default: module.StatsScreen })));
+const SettingsModal = lazy(() => import('./components/SettingsModal').then((module) => ({ default: module.SettingsModal })));
+const StreakModal = lazy(() => import('./components/StreakModal').then((module) => ({ default: module.StreakModal })));
+const TaskEditorModal = lazy(() => import('./components/TaskEditorModal').then((module) => ({ default: module.TaskEditorModal })));
+const TaskDeleteConfirm = lazy(() => import('./components/TaskEditorModal').then((module) => ({ default: module.TaskDeleteConfirm })));
 
 export function App() {
   const [appState, setAppState] = useState<ElucchiAppState>(() => loadAppState());
+  const [startupVisible, setStartupVisible] = useState(true);
+  const [startupExiting, setStartupExiting] = useState(false);
+  const [startupFailed, setStartupFailed] = useState(false);
   const appStateRef = useRef(appState);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -60,6 +66,44 @@ export function App() {
   const lastHiddenAtRef = useRef<number | null>(null);
   const uiStateRef = useRef({ activeTab, isStreakModalOpen, isSettingsOpen });
   const companion = useCompanionController();
+
+  useEffect(() => {
+    let cancelled = false;
+    const startedAt = performance.now();
+    const revealHome = () => {
+      const remaining = Math.max(0, 180 - (performance.now() - startedAt));
+      window.setTimeout(() => {
+        if (cancelled) return;
+        setStartupExiting(true);
+        window.setTimeout(() => { if (!cancelled) setStartupVisible(false); }, 240);
+      }, remaining);
+    };
+    // State restoration is synchronous and complete before this component renders.
+    // Give the first screen's key artwork a brief opportunity to decode, with a hard cap.
+    const criticalImages = Array.from(document.querySelectorAll<HTMLImageElement>(
+      '.brand-primary-logo, .clearing-art-img, .startup-logo, .startup-companion',
+    ));
+    const artworkReady = Promise.all(criticalImages.map(async (image) => {
+      try {
+        await image.decode();
+        return true;
+      } catch {
+        return image.complete && image.naturalWidth > 0;
+      }
+    }));
+    const timeout = window.setTimeout(() => {
+      if (!cancelled) {
+        setStartupFailed(true);
+        setStartupVisible(false);
+      }
+    }, 5000);
+    void artworkReady.then((results) => {
+      window.clearTimeout(timeout);
+      if (results.some((loaded) => !loaded)) setStartupFailed(true);
+      revealHome();
+    });
+    return () => { cancelled = true; window.clearTimeout(timeout); };
+  }, []);
 
   const updateAndPersistAppState = (update: (current: ElucchiAppState) => ElucchiAppState) => {
     const current = appStateRef.current;
@@ -311,6 +355,8 @@ export function App() {
 
   return (
     <div className={`app-shell ${!appState.avatarSelectionComplete ? 'avatar-selection-shell' : ''} ${appState.avatarSelectionComplete && activeTab === 'home' ? 'home-viewport-shell' : ''} ${appState.avatarSelectionComplete && activeTab === 'world' ? 'world-viewport-shell' : ''}`}>
+      {startupVisible && <StartupScreen exiting={startupExiting} onRetry={() => window.location.reload()} />}
+      {startupFailed && !startupVisible && <div className="startup-recovery" role="status">Your world is ready, but some artwork took too long or could not load. <button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
       <WoodlandBackdrop />
 
       {!appState.avatarSelectionComplete ? (
@@ -394,7 +440,7 @@ export function App() {
           </div>
         ) : activeTab === 'world' || activeTab === 'shop' ? (
           <div className={`screen-enter ${activeTab === 'world' ? 'world-screen-enter' : ''}`} key={`tab-${activeTab}`}>
-            <MyRoomScreen
+            <Suspense fallback={<div className="section-loading" role="status">Opening your cottage…</div>}><MyRoomScreen
               initialMode={activeTab === 'shop' ? 'shop' : 'view'}
               avatar={activeAvatar}
               progress={activeProgress}
@@ -405,11 +451,11 @@ export function App() {
               onTapCompanion={companion.handleCompanionTap}
               onPurchaseItem={handlePurchaseFurniture}
               onSaveLayout={handleSaveRoomLayout}
-            />
+            /></Suspense>
           </div>
         ) : activeTab === 'calendar' ? (
           <div className="screen-enter" key="tab-calendar">
-            <CalendarScreen
+          <Suspense fallback={<div className="section-loading" role="status">Opening your calendar…</div>}><CalendarScreen
               tasks={appState.tasks}
               progress={activeProgress}
               config={appState.config}
@@ -418,26 +464,26 @@ export function App() {
               onEditTask={openEditTaskEditor}
               onDeleteTask={setTaskPendingDelete}
               onToggleTask={(task, date) => handleToggleTask(task.id, date, task)}
-            />
+          /></Suspense>
           </div>
         ) : (
           <div className="screen-enter" key="tab-stats">
-            <StatsScreen tasks={appState.tasks} progress={activeProgress} taskScheduleHistory={appState.taskScheduleHistory} />
+          <Suspense fallback={<div className="section-loading" role="status">Gathering your stats…</div>}><StatsScreen tasks={appState.tasks} progress={activeProgress} taskScheduleHistory={appState.taskScheduleHistory} /></Suspense>
           </div>
         )}
       </main>
 
       <WoodenBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
 
-      <StreakModal
+      {isStreakModalOpen && <Suspense fallback={null}><StreakModal
         isOpen={isStreakModalOpen}
         currentStreak={activeProgress.currentStreak}
         bestStreak={activeProgress.bestStreak}
         config={appState.config}
         onClose={() => setIsStreakModalOpen(false)}
-      />
+      /></Suspense>}
 
-      <SettingsModal
+      {isSettingsOpen && <Suspense fallback={null}><SettingsModal
         key={isSettingsOpen ? 'open' : 'closed'}
         isOpen={isSettingsOpen}
         profile={appState.profile}
@@ -447,20 +493,20 @@ export function App() {
         onSaveProfile={handleSaveProfile}
         onResetProgress={handleResetProgress}
         onClose={() => setIsSettingsOpen(false)}
-      />
+      /></Suspense>}
 
       {isTaskEditorOpen && (
-        <TaskEditorModal
+        <Suspense fallback={null}><TaskEditorModal
           key={editingTask?.id ?? 'new-task'}
           task={editingTask}
           initialDate={editingTaskEffectiveDate}
           onSave={handleSaveTask}
           onClose={closeTaskEditor}
-        />
+        /></Suspense>
       )}
 
       {taskPendingDelete && (
-        <TaskDeleteConfirm
+        <Suspense fallback={null}><TaskDeleteConfirm
           task={taskPendingDelete}
           onCancel={() => setTaskPendingDelete(null)}
           onConfirm={() => {
@@ -468,7 +514,7 @@ export function App() {
             updateAndPersistAppState((prev) => deleteHabitTask(prev, taskId));
             setTaskPendingDelete(null);
           }}
-        />
+        /></Suspense>
       )}
       </>}
     </div>

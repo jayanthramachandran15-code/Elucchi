@@ -1,13 +1,13 @@
-import builderImg from '../assests/avatars/builder.png';
-import bramblePortraitImg from '../assests/avatars/bramble/portrait.png';
-import dreamerImg from '../assests/avatars/transparent/dreamer.png';
-import guardianImg from '../assests/avatars/guardian.png';
-import harmonizerImg from '../assests/avatars/harmonizer.png';
-import sparkImg from '../assests/avatars/spark.png';
-import steadfastImg from '../assests/avatars/transparent/steadfast.png';
-import challengerImg from '../assests/avatars/the challenger.png';
-import independentImg from '../assests/avatars/the independant.png';
-import thinkerImg from '../assests/avatars/transparent/thinker.png';
+import builderImg from '../assests/avatars/builder.webp';
+import bramblePortraitImg from '../assests/avatars/bramble/portrait.webp';
+import dreamerImg from '../assests/avatars/transparent/dreamer.webp';
+import guardianImg from '../assests/avatars/guardian.webp';
+import harmonizerImg from '../assests/avatars/harmonizer.webp';
+import sparkImg from '../assests/avatars/spark.webp';
+import steadfastImg from '../assests/avatars/transparent/steadfast.webp';
+import challengerImg from '../assests/avatars/the challenger.webp';
+import independentImg from '../assests/avatars/the independant.webp';
+import thinkerImg from '../assests/avatars/transparent/thinker.webp';
 import { AvatarIdentity } from '../types/elucchi';
 
 /**

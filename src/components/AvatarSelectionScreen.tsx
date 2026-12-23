@@ -83,7 +83,7 @@ export const AvatarSelectionScreen: React.FC<AvatarSelectionScreenProps> = ({
               </div>
 
               <div className="avatar-grid-portrait-wrap">
-                <AvatarPlaceholder avatar={avatar} width={110} />
+                <AvatarPlaceholder avatar={avatar} width={110} loading="lazy" />
               </div>
 
               <div className="avatar-grid-meta">

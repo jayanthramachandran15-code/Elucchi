@@ -6,6 +6,7 @@ interface AvatarPlaceholderProps {
   /** Width in CSS pixels; height automatically follows the original 2:3 portrait ratio. */
   width?: number;
   className?: string;
+  loading?: 'eager' | 'lazy';
 }
 
 /**
@@ -16,6 +17,7 @@ export const AvatarPlaceholder: React.FC<AvatarPlaceholderProps> = ({
   avatar,
   width = 116,
   className = '',
+  loading = 'eager',
 }) => {
   const height = Math.round(width * 1.5);
 
@@ -30,7 +32,7 @@ export const AvatarPlaceholder: React.FC<AvatarPlaceholderProps> = ({
           src={avatar.illustrationPath}
           alt={`${avatar.personality} — ${avatar.animal} ${avatar.rpgClass}`}
           className="avatar-portrait-img"
-          loading="eager"
+          loading={loading}
           decoding="async"
         />
       </div>
