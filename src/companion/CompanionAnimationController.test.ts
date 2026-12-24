@@ -103,9 +103,11 @@ describe('CompanionAnimationController & Dialogue', () => {
   });
 
   it('triggers disappointed reaction only once per day when an existing streak breaks', () => {
-    expect(shouldTriggerStreakBrokenReaction('fox-ranger', '2026-12-08', 0, 0)).toBe(false);
-    expect(shouldTriggerStreakBrokenReaction('fox-ranger', '2026-12-08', 5, 0)).toBe(true);
-    expect(shouldTriggerStreakBrokenReaction('fox-ranger', '2026-12-08', 5, 0)).toBe(false);
+    for (const avatar of AVATAR_IDENTITIES) {
+      expect(shouldTriggerStreakBrokenReaction(avatar.id, '2026-12-08', 0, 0)).toBe(false);
+      expect(shouldTriggerStreakBrokenReaction(avatar.id, '2026-12-08', 5, 0)).toBe(true);
+      expect(shouldTriggerStreakBrokenReaction(avatar.id, '2026-12-08', 5, 0)).toBe(false);
+    }
   });
 
   it('provides encouraging dialogue for all 10 characters across all 9 states', () => {

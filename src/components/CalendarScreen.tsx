@@ -53,7 +53,7 @@ export function CalendarScreen({ tasks, progress, config, taskScheduleHistory, o
           <span className="calendar-icon"><RpgArtwork name="calendar" size={27} /></span>
           <div>
             <h1>Quest Calendar</h1>
-            <p>Browse scheduled quests and their saved progress.</p>
+            <p>Turn the pages and see how your days are going.</p>
           </div>
         </div>
         <button type="button" className="calendar-today-btn" onClick={() => setCalendarView(resetCalendarViewToToday(today))}>Today</button>

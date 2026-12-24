@@ -224,7 +224,7 @@ export function StatsScreen({ tasks, progress, taskScheduleHistory }: StatsScree
         </span>
         <div>
           <h1>Adventure Chronicle</h1>
-          <p>Your saved quests, streaks, points, and milestones.</p>
+          <p>Your quests, steady days, and keepsakes, gathered in one place.</p>
         </div>
       </header>
 

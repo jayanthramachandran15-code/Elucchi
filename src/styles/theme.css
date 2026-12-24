@@ -164,6 +164,25 @@
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
+  /* Shared rhythm and surface tokens for screens, journals, and dialogs. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --type-caption: 0.75rem;
+  --type-small: 0.84rem;
+  --type-body: 0.95rem;
+  --type-section: 1.25rem;
+  --surface-paper: rgba(252, 246, 233, 0.94);
+  --surface-cream: rgba(255, 252, 245, 0.86);
+  --line-soft: rgba(139, 94, 60, 0.16);
+  --motion-fast: 160ms;
+  --motion-ui: 190ms;
+  --ease-ui: cubic-bezier(0.2, 0.75, 0.25, 1);
+
   /* Radii & Shadows */
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -1264,10 +1283,10 @@ h4 {
     0 3px 10px rgba(61, 42, 29, 0.05),
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
   transition:
-    transform 0.15s ease,
-    border-color 0.16s ease,
-    background 0.2s ease,
-    box-shadow 0.16s ease;
+    transform var(--motion-fast) var(--ease-ui),
+    border-color var(--motion-ui) var(--ease-ui),
+    background var(--motion-ui) var(--ease-ui),
+    box-shadow var(--motion-ui) var(--ease-ui);
 }
 
 .quest-entry.completed {
@@ -3159,13 +3178,13 @@ h4 {
 
 .calendar-title-wrap { gap: 10px; min-width: 0; }
 .calendar-icon {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   display: grid;
   place-items: center;
-  border-radius: 13px;
-  background: var(--sage-soft);
+  border-radius: 0;
+  background: transparent;
   color: var(--forest-deep);
 }
 .calendar-empty { display: flex; align-items: center; gap: 10px; }
@@ -3358,13 +3377,13 @@ h4 {
 .stats-page-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: var(--sage-soft); color: var(--forest-deep); }
 .stats-page-heading h1 { margin: 0; font-size: 1.3rem; }
 .stats-page-heading p { margin: 2px 0 0; color: var(--text-muted); font-size: 0.78rem; }
-.stats-panel { min-width: 0; padding: 14px; border: 1px solid rgba(139, 94, 60, 0.24); border-radius: 17px; background: rgba(252, 246, 233, 0.94); box-shadow: 0 5px 14px rgba(61, 42, 29, 0.08); }
+.stats-panel { min-width: 0; padding: var(--space-4); border: 1px solid var(--line-soft); border-radius: 17px; background: var(--surface-paper); box-shadow: 0 4px 12px rgba(61, 42, 29, 0.06); }
 .stats-panel > h2,
 .stats-section-heading h2 { margin: 0; color: var(--text-brown); font-size: 1rem; }
 .stats-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
 .stats-section-heading p { margin: 3px 0 0; color: var(--text-muted); font-size: 0.75rem; }
-.stats-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.stats-metric { min-width: 0; min-height: 78px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; border: 1px solid rgba(139, 94, 60, 0.16); border-radius: 13px; background: rgba(255, 252, 245, 0.86); }
+.stats-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; margin-top: 10px; }
+.stats-metric { min-width: 0; min-height: 68px; padding: 9px 3px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: transparent; }
 .stats-metric > span { display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 0.7rem; font-weight: 800; }
 .stats-metric > span svg { color: var(--wood-main); }
 .stats-metric > strong { color: var(--forest-deep); font-family: var(--font-display); font-size: 1.28rem; }
@@ -3446,6 +3465,8 @@ h4 {
   .stats-panel { padding: 18px; }
   .stats-overview-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .stats-metric-wide { grid-column: auto; }
+  .stats-metric:not(:nth-child(4n)) { border-right: 1px solid var(--line-soft); padding-right: 12px; }
+  .stats-metric-wide { border-right: 0; }
 }
 
 @media (max-width: 460px) {
@@ -3781,6 +3802,14 @@ h4 {
 @media (min-width: 600px) {
   .room-shop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  .shop-tabs-scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 0;
   }
 }
 
@@ -5178,5 +5207,113 @@ h4 {
   }
   .progress-fill {
     transition: none;
+  }
+}
+
+/* Quiet, consistent interaction feedback and keyboard focus across the journal. */
+:where(button, a, [role='button'], [role='checkbox'], [role='tab']):focus-visible {
+  outline: 2px solid var(--gold-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  /* Keep the quest title readable before placing actions on their own line. */
+  .quest-panel-top-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 8px;
+  }
+
+  .quest-heading-group {
+    flex: 1 1 100%;
+  }
+
+  .quest-progress-summary {
+    flex-wrap: nowrap;
+    gap: 7px;
+  }
+
+  .quest-progress-summary h2 {
+    font-size: 1.12rem;
+    white-space: nowrap;
+  }
+
+  .quest-progress-fraction {
+    white-space: nowrap;
+    font-size: 0.76rem;
+  }
+
+  .task-add-button {
+    margin-left: auto;
+    min-height: 38px;
+  }
+
+  .streak-compact-pill {
+    min-height: 38px;
+  }
+
+  /* Give long quest names the full row; keep reward and edit controls together. */
+  .task-top-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+  }
+
+  .task-title {
+    grid-column: 1 / -1;
+    font-size: 0.94rem;
+    line-height: 1.32;
+  }
+
+  .coin-reward-badge {
+    justify-self: start;
+  }
+
+  .task-management-actions {
+    justify-self: end;
+  }
+
+  /* Let the parchment panel carry the surface; metrics read as journal entries. */
+  .stats-panel {
+    border-color: var(--line-soft);
+    background: var(--surface-paper);
+    box-shadow: 0 3px 10px rgba(61, 42, 29, 0.055);
+  }
+
+  .stats-overview-grid {
+    gap: 0 14px;
+  }
+
+  .stats-metric,
+  .stats-metric-wide {
+    min-height: 62px;
+    padding: 9px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .stats-metric > span {
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  .stats-metric > span .rpg-artwork {
+    flex: 0 0 19px;
+    width: 19px;
+    height: 19px;
+  }
+
+  .stats-metric > strong {
+    font-size: 1.18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, [role='button'], [role='checkbox'], [role='tab']) {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
   }
 }
